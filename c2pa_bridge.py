@@ -3,13 +3,15 @@ import json
 from datetime import datetime, timezone
 from c2pa import Builder, Signer
 try:
-    from c2pa import C2paSigningAlg as SigningAlg
+    from c2pa import C2paSigningAlg as SigningAlg, SignerInfo
 except ImportError:
     from c2pa import SigningAlg
+    SignerInfo = None
+
 
 class IJRAPC2PABridge:
     """
-    Pont d'interopérabilité C2PA Content Credentials (100 % en mémoire RAM).
+    Pont d'interopérabilité C2PA Content Credentials (100% en mémoire RAM).
     Embarque l'empreinte forensique SHA3-512 et l'ID de chaîne IJRAP
     dans un manifeste standardisé C2PA.
     """
@@ -18,12 +20,21 @@ class IJRAPC2PABridge:
         """
         Initialise le signataire C2PA avec un certificat X.509 (ES256 / Ed25519).
         """
-        self.signer = Signer.from_info(
-            alg=SigningAlg.ES256,
-            sign_cert=cert_pem,
-            private_key=key_pem,
-            tsa_url=tsa_url,
-        )
+        if SignerInfo is not None:
+            info = SignerInfo(
+                alg=SigningAlg.ES256,
+                sign_cert=cert_pem,
+                private_key=key_pem,
+                ta_url=tsa_url,
+            )
+            self.signer = Signer.from_info(info)
+        else:
+            self.signer = Signer.from_info(
+                alg=SigningAlg.ES256,
+                sign_cert=cert_pem,
+                private_key=key_pem,
+                tsa_url=tsa_url,
+            )
 
     def sign_stream_in_memory(
         self,
