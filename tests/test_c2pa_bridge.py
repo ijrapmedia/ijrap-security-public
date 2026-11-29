@@ -2,7 +2,7 @@ import io
 import json
 from datetime import datetime, timedelta, timezone
 from cryptography import x509
-from cryptography.x509.oid import NameOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from c2pa import Reader
@@ -10,7 +10,7 @@ from c2pa_bridge import IJRAPC2PABridge
 
 
 def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
-    """Génère une paire clé/certificat ES256 temporaire en RAM pour les tests."""
+    """Génère une paire clé/certificat ES256 conforme C2PA en RAM pour les tests."""
     private_key = ec.generate_private_key(ec.SECP256R1())
     subject = issuer = x509.Name([
         x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Test Signer"),
@@ -24,6 +24,25 @@ def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
         .serial_number(x509.random_serial_number())
         .not_valid_before(datetime.now(timezone.utc) - timedelta(minutes=1))
         .not_valid_after(datetime.now(timezone.utc) + timedelta(days=1))
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=False,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=False,
+                crl_sign=False,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(
+            x509.ExtendedKeyUsage([ExtendedKeyUsageOID.EMAIL_PROTECTION]),
+            critical=False,
+        )
         .sign(private_key, hashes.SHA256())
     )
     cert_pem = cert.public_bytes(serialization.Encoding.PEM)
@@ -74,3 +93,4 @@ def test_c2pa_in_memory_signing_and_verification():
     assert "org.ijrap.forensic.seal" in assertions
     assert assertions["org.ijrap.forensic.seal"]["sha3_512_digest"] == fake_sha3
     assert assertions["org.ijrap.forensic.seal"]["investigator_id"] == "IJRAP-TG-01"
+    
