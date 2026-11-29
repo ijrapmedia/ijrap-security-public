@@ -1,7 +1,11 @@
 import io
 import json
 from datetime import datetime, timezone
-from c2pa import Builder, Signer, SigningAlg
+from c2pa import Builder, Signer
+try:
+    from c2pa import C2paSigningAlg as SigningAlg
+except ImportError:
+    from c2pa import SigningAlg
 
 class IJRAPC2PABridge:
     """
