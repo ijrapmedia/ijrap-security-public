@@ -83,12 +83,16 @@ class IJRAPC2PABridge:
         source_stream = io.BytesIO(media_bytes)
         dest_stream = io.BytesIO()
 
-        builder.sign(
-            signer=self.signer,
-            format=mime_type,
-            source=source_stream,
-            dest=dest_stream,
-        )
+        try:
+            builder.sign(self.signer, mime_type, source_stream, dest_stream)
+        except TypeError:
+            builder.sign(
+                signer=self.signer,
+                format=mime_type,
+                source=source_stream,
+                dest=dest_stream,
+            )
 
         return dest_stream.getvalue()
-      
+        
+
