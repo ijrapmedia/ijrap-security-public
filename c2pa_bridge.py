@@ -3,10 +3,10 @@ import json
 from datetime import datetime, timezone
 from c2pa import Builder, Signer
 try:
-    from c2pa import C2paSigningAlg as SigningAlg, SignerInfo
+    from c2pa import C2paSigningAlg as SigningAlg, C2paSignerInfo
 except ImportError:
     from c2pa import SigningAlg
-    SignerInfo = None
+    C2paSignerInfo = None
 
 
 class IJRAPC2PABridge:
@@ -20,8 +20,8 @@ class IJRAPC2PABridge:
         """
         Initialise le signataire C2PA avec un certificat X.509 (ES256 / Ed25519).
         """
-        if SignerInfo is not None:
-            info = SignerInfo(
+        if C2paSignerInfo is not None:
+            info = C2paSignerInfo(
                 alg=SigningAlg.ES256,
                 sign_cert=cert_pem,
                 private_key=key_pem,
@@ -35,7 +35,7 @@ class IJRAPC2PABridge:
                 private_key=key_pem,
                 tsa_url=tsa_url,
             )
-
+            
     def sign_stream_in_memory(
         self,
         media_bytes: bytes,
