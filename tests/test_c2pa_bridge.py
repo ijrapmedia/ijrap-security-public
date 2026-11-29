@@ -10,20 +10,55 @@ from c2pa_bridge import IJRAPC2PABridge
 
 
 def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
-    """Génère une paire clé/certificat ES256 conforme C2PA en RAM pour les tests."""
-    private_key = ec.generate_private_key(ec.SECP256R1())
-    subject = issuer = x509.Name([
+    """Génère une chaîne CA + certificat signataire ES256 conforme C2PA en RAM."""
+    now = datetime.now(timezone.utc)
+
+    # 1. Autorité de certification éphémère (Root CA)
+    ca_key = ec.generate_private_key(ec.SECP256R1())
+    ca_name = x509.Name([
+        x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Ephemeral Root CA"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "IJRAP LABS"),
+    ])
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(ca_name)
+        .issuer_name(ca_name)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=5))
+        .not_valid_after(now + timedelta(days=1))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=False,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=True,
+                crl_sign=True,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .sign(ca_key, hashes.SHA256())
+    )
+
+    # 2. Certificat signataire (Leaf) signé par le Root CA
+    leaf_key = ec.generate_private_key(ec.SECP256R1())
+    leaf_name = x509.Name([
         x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Test Signer"),
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, "IJRAP LABS"),
     ])
-    cert = (
+    leaf_cert = (
         x509.CertificateBuilder()
-        .subject_name(subject)
-        .issuer_name(issuer)
-        .public_key(private_key.public_key())
+        .subject_name(leaf_name)
+        .issuer_name(ca_name)
+        .public_key(leaf_key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(datetime.now(timezone.utc) - timedelta(minutes=1))
-        .not_valid_after(datetime.now(timezone.utc) + timedelta(days=1))
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(days=1))
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
         .add_extension(
             x509.KeyUsage(
@@ -43,15 +78,19 @@ def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
             x509.ExtendedKeyUsage([ExtendedKeyUsageOID.EMAIL_PROTECTION]),
             critical=False,
         )
-        .sign(private_key, hashes.SHA256())
+        .sign(ca_key, hashes.SHA256())
     )
-    cert_pem = cert.public_bytes(serialization.Encoding.PEM)
-    key_pem = private_key.private_bytes(
+
+    cert_chain_pem = (
+        leaf_cert.public_bytes(serialization.Encoding.PEM)
+        + ca_cert.public_bytes(serialization.Encoding.PEM)
+    )
+    key_pem = leaf_key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption(),
     )
-    return cert_pem, key_pem
+    return cert_chain_pem, key_pem
 
 
 def test_c2pa_in_memory_signing_and_verification():
@@ -59,7 +98,6 @@ def test_c2pa_in_memory_signing_and_verification():
     cert_pem, key_pem = _generate_ephemeral_es256_credentials()
     bridge = IJRAPC2PABridge(cert_pem=cert_pem, key_pem=key_pem)
 
-    # Image JPEG minimale valide (1x1 pixel) en mémoire
     minimal_jpeg = (
         b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
         b"\xff\xdb\x00C\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\t\t\x08\n\x0c"
@@ -83,12 +121,10 @@ def test_c2pa_in_memory_signing_and_verification():
 
     assert len(signed_bytes) > len(minimal_jpeg)
 
-    # Lecture et audit du manifeste C2PA directement depuis la RAM
     reader = Reader("image/jpeg", io.BytesIO(signed_bytes))
     manifest_store = json.loads(reader.json())
     active_manifest = manifest_store["manifests"][manifest_store["active_manifest"]]
 
-    # Vérifie que l'assertion forensique IJRAP est bien embarquée
     assertions = {a["label"]: a["data"] for a in active_manifest["assertions"]}
     assert "org.ijrap.forensic.seal" in assertions
     assert assertions["org.ijrap.forensic.seal"]["sha3_512_digest"] == fake_sha3
