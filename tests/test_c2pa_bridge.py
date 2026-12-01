@@ -10,15 +10,17 @@ from c2pa_bridge import IJRAPC2PABridge
 
 
 def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
-    """Génère une chaîne CA + certificat signataire ES256 conforme C2PA en RAM."""
+    """Génère une chaîne CA + certificat signataire ES256 conforme au profil X.509 C2PA."""
     now = datetime.now(timezone.utc)
 
     # 1. Autorité de certification éphémère (Root CA)
     ca_key = ec.generate_private_key(ec.SECP256R1())
     ca_name = x509.Name([
-        x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Ephemeral Root CA"),
+        x509.NameAttribute(NameOID.COUNTRY_NAME, "TG"),
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, "IJRAP LABS"),
+        x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Ephemeral Root CA"),
     ])
+    ca_ski = x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key())
     ca_cert = (
         x509.CertificateBuilder()
         .subject_name(ca_name)
@@ -27,7 +29,7 @@ def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - timedelta(minutes=5))
         .not_valid_after(now + timedelta(days=1))
-        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .add_extension(x509.BasicConstraints(ca=True, path_length=1), critical=True)
         .add_extension(
             x509.KeyUsage(
                 digital_signature=True,
@@ -42,14 +44,16 @@ def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
             ),
             critical=True,
         )
+        .add_extension(ca_ski, critical=False)
         .sign(ca_key, hashes.SHA256())
     )
 
     # 2. Certificat signataire (Leaf) signé par le Root CA
     leaf_key = ec.generate_private_key(ec.SECP256R1())
     leaf_name = x509.Name([
-        x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Test Signer"),
+        x509.NameAttribute(NameOID.COUNTRY_NAME, "TG"),
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, "IJRAP LABS"),
+        x509.NameAttribute(NameOID.COMMON_NAME, "IJRAP LABS Test Signer"),
     ])
     leaf_cert = (
         x509.CertificateBuilder()
@@ -57,13 +61,13 @@ def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
         .issuer_name(ca_name)
         .public_key(leaf_key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_before(now - timedelta(minutes=5))
         .not_valid_after(now + timedelta(days=1))
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
         .add_extension(
             x509.KeyUsage(
                 digital_signature=True,
-                content_commitment=False,
+                content_commitment=True,
                 key_encipherment=False,
                 data_encipherment=False,
                 key_agreement=False,
@@ -76,6 +80,14 @@ def _generate_ephemeral_es256_credentials() -> tuple[bytes, bytes]:
         )
         .add_extension(
             x509.ExtendedKeyUsage([ExtendedKeyUsageOID.EMAIL_PROTECTION]),
+            critical=False,
+        )
+        .add_extension(
+            x509.SubjectKeyIdentifier.from_public_key(leaf_key.public_key()),
+            critical=False,
+        )
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ca_ski),
             critical=False,
         )
         .sign(ca_key, hashes.SHA256())
