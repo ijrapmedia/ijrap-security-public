@@ -42,3 +42,4 @@ jobs:
         with:
           name: IJRAP-Security-Public-APK
           path: bin/*.apk
+
