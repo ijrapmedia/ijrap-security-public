@@ -1,3 +1,2 @@
 kivy==2.3.0
-openssl
 cryptography==38.0.4
