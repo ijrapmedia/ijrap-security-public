@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
 version = 1.0.0
 
-requirements = python3,kivy==2.3.0,openssl,cffi,cryptography
+requirements = python3==3.11.6,hostpython3==3.11.6,kivy==2.3.0,openssl,cffi,cryptography==38.0.4
 
 orientation = portrait
 fullscreen = 0
