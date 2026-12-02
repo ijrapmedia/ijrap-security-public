@@ -207,7 +207,7 @@ class SecurityScreen(Screen):
 
 
 class VaultScreen(Screen):
-        def seal_note(self):
+    def seal_note(self):
         app = App.get_running_app()
         title = self.ids.title_input.text.strip()
         note = self.ids.note_input.text.strip()
@@ -226,7 +226,7 @@ class VaultScreen(Screen):
             self.ids.note_input.text = ""
             return
 
-                try:
+        try:
             prev_hash = app.get_last_chain_hash()
             cert = app.sealer.seal_in_memory_bundle(
                 title=title,
