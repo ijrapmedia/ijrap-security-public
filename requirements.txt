@@ -1,3 +1,2 @@
 kivy==2.3.0
-cryptography
-c2pa-python
+cryptography==38.0.4
