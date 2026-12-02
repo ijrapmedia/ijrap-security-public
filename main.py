@@ -226,31 +226,42 @@ class VaultScreen(Screen):
             self.ids.note_input.text = ""
             return
 
-        prev_hash = app.get_last_chain_hash()
-        cert = app.sealer.seal_in_memory_bundle(
-            title=title,
-            written_report=note,
-            previous_chain_hash=prev_hash,
-            encryption_passphrase=app.session_secret,
-            enable_opentimestamps=True,
-        )
+                try:
+            prev_hash = app.get_last_chain_hash()
+            cert = app.sealer.seal_in_memory_bundle(
+                title=title,
+                written_report=note,
+                previous_chain_hash=prev_hash,
+                encryption_passphrase=app.session_secret,
+                enable_opentimestamps=True,
+            )
 
-        self.ids.title_input.text = ""
-        self.ids.note_input.text = ""
-        app.refresh_list()
+            self.ids.title_input.text = ""
+            self.ids.note_input.text = ""
+            app.refresh_list()
 
-        Popup(
-            title="Sealed & Encrypted in RAM",
-            content=Label(
-                text=(
-                    f"UTC: {cert['timestamp_utc'][:19]}Z\n"
-                    f"SHA3-512: {cert['sha3_512_digest'][:18]}...\n"
-                    f"OTS: {cert['opentimestamps_proof']}"
+            ots_status = cert.get("opentimestamps_proof") or cert.get("ots_proof_path") or "Offline / Local SHA3-512"
+            ts_utc = str(cert.get("timestamp_utc", ""))[:19]
+            digest_preview = str(cert.get("sha3_512_digest", ""))[:18]
+
+            Popup(
+                title="Sealed & Encrypted in RAM",
+                content=Label(
+                    text=(
+                        f"UTC: {ts_utc}Z\n"
+                        f"SHA3-512: {digest_preview}...\n"
+                        f"OTS: {os.path.basename(str(ots_status))}"
+                    ),
+                    halign="center",
                 ),
-                halign="center",
-            ),
-            size_hint=(0.88, 0.38),
-        ).open()
+                size_hint=(0.88, 0.38),
+            ).open()
+        except Exception as err:
+            Popup(
+                title="Diagnostic Error",
+                content=Label(text=str(err), text_size=(260, None)),
+                size_hint=(0.88, 0.45),
+            ).open()
 
     def trigger_panic_wipe(self):
         """Immediately wipes the local Ed25519 private key and locks the app."""
