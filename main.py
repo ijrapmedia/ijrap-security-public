@@ -190,21 +190,21 @@ class SecurityScreen(Screen):
             f"IJRAP_SALT_2026:{self.entered_pin}".encode("utf-8")
         ).hexdigest()
 
-        if candidate_hash == self.NORMAL_PIN_HASH:
-           try:
+         if candidate_hash == self.NORMAL_PIN_HASH:
+            try:
                 app.duress_mode = False
                 app.init_sealer(self.entered_pin)
                 self.clear_pin()
                 self.manager.current = "vault"
                 app.refresh_list()
-           except Exception as exc:
+            except Exception as exc:
                 self.clear_pin()
                 Popup(
                     title="Init Error",
-                    content=Label(text=str(exc)),
+                    content=Label(text=str(exc), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
                 ).open()
-                
+                   
         elif candidate_hash == self.DURESS_PIN_HASH:
             app.duress_mode = True
             self.clear_pin()
