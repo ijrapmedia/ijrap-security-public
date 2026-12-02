@@ -15,9 +15,9 @@ fullscreen = 0
 
 android.permissions = INTERNET,CAMERA,RECORD_AUDIO,ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION
 android.api = 33
-android.minapi = 24
+android.minapi = 21
 android.ndk = 25b
-android.archs = arm64-v8a
+android.archs = armeabi-v7a, arm64-v8a
 android.allow_backup = False
 android.accept_sdk_license = True
 
