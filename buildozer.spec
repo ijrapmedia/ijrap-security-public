@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
 version = 1.0.0
 
-requirements = python3,kivy==2.3.0,openssl,cryptography==38.0.4
+requirements = python3,kivy==2.3.0,openssl,setuptools-rust,cryptography==38.0.4
 p4a.branch = release-2024.01.21
 
 orientation = portrait
