@@ -148,8 +148,9 @@ class IJRAPForensicSealer:
             ])
         return output.getvalue().encode("utf-8")
 
-        def _request_opentimestamp(self, bundle_id: str, block_sha256_hex: str) -> str | None:
+        def anchor_to_opentimestamps(self, block_sha256_hex: str, bundle_id: str) -> Optional[str]:
         """Anchors the monolithic block digest into the Bitcoin blockchain via OpenTimestamps."""
+        
         import ssl
         digest_bytes = bytes.fromhex(block_sha256_hex)
         calendar_url = "https://opentimestamps.org"
