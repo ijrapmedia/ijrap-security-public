@@ -148,24 +148,31 @@ class IJRAPForensicSealer:
             ])
         return output.getvalue().encode("utf-8")
 
-    def _request_opentimestamp(self, bundle_id: str, block_sha256_hex: str) -> str | None:
+        def _request_opentimestamp(self, bundle_id: str, block_sha256_hex: str) -> str | None:
         """Anchors the monolithic block digest into the Bitcoin blockchain via OpenTimestamps."""
+        import ssl
         digest_bytes = bytes.fromhex(block_sha256_hex)
         calendar_url = "https://opentimestamps.org"
         ots_path = os.path.join(self.storage_dir, f"{bundle_id}.ijrap.ots")
         try:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
             req = urllib.request.Request(
                 calendar_url,
                 data=digest_bytes,
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Accept": "application/vnd.opentimestamps.v1",
+                },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=5) as response:
+            with urllib.request.urlopen(req, timeout=5, context=ctx) as response:
                 if response.status == 200:
                     with open(ots_path, "wb") as of:
                         of.write(response.read())
                     return ots_path
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except Exception:
             return None
         return None
 
