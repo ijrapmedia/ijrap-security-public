@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
 
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes, serialization
@@ -153,7 +154,7 @@ class IJRAPForensicSealer:
         
         import ssl
         digest_bytes = bytes.fromhex(block_sha256_hex)
-        calendar_url = "https://opentimestamps.org"
+        calendar_url = "https://a.pool.opentimestamps.org/digest" 
         ots_path = os.path.join(self.storage_dir, f"{bundle_id}.ijrap.ots")
         try:
             ctx = ssl.create_default_context()
