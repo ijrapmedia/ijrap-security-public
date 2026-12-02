@@ -22,7 +22,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Installation des dépendances système Android (32 et 64 bits)
+      - name: Installation de Rust (requis pour cryptography)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Installation des dépendances système Android
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
@@ -35,11 +38,11 @@ jobs:
 
       - name: Compilation de l'APK Android
         run: |
-          yes | buildozer -v android debug
+          yes | buildozer android debug
 
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
         with:
           name: IJRAP-Security-Public-APK
           path: bin/*.apk
-
+          
