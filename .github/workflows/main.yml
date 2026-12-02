@@ -36,14 +36,13 @@ jobs:
 
       - name: Installation de Buildozer, Cython et setuptools-rust
         run: |
-          pip install --upgrade "pip<24.1" "setuptools<70.0" wheel setuptools-rust
+          pip install --upgrade "pip<24.1" "setuptools<70.0" "sh==1.14.3" wheel setuptools-rust
           pip install buildozer==1.5.0 cython==0.29.36
 
       - name: Compilation de l'APK Android
         run: |
           export PYTHONPATH=$(python -c "import site; print(':'.join(site.getsitepackages()))")
-          buildozer android debug
-          
+          buildozer android debug 
 
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
