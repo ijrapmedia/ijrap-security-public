@@ -41,7 +41,7 @@ jobs:
 
       - name: Compilation de l'APK Android
         run: |
-          yes | buildozer android debug
+          buildozer android debug
 
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
