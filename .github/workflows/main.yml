@@ -25,7 +25,7 @@ jobs:
       - name: Installation de Rust (requis pour cryptography)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+          targets: armv7-linux-androideabi,aarch64-linux-android
 
       - name: Installation des dépendances système Android
         run: |
@@ -41,16 +41,11 @@ jobs:
       - name: Compilation de l'APK Android
         run: |
           export PYTHONPATH=$(python -c "import site; print(':'.join(site.getsitepackages()))")
-          buildozer android debug || true
-          HOSTPYTHON=$(find .buildozer -name "python3" -path "*/hostpython3/native-build/*" | head -n 1)
-          if [ -n "$HOSTPYTHON" ]; then
-            $HOSTPYTHON -m pip install setuptools-rust wheel
-          fi
           buildozer android debug
 
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: IJRAP-Security-Public-APK
+          name: IJRAP-Security-Public-APK-32bit
           path: bin/*.apk
           
