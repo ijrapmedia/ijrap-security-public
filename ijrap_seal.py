@@ -153,10 +153,10 @@ class IJRAPForensicSealer:
          """Anchors the monolithic block digest into the Bitcoin blockchain via OpenTimestamps."""
         
          import ssl
-        digest_bytes = bytes.fromhex(block_sha256_hex)
-        calendar_url = "https://a.pool.opentimestamps.org/digest" 
-        ots_path = os.path.join(self.storage_dir, f"{bundle_id}.ijrap.ots")
-        try:
+         digest_bytes = bytes.fromhex(block_sha256_hex)
+         calendar_url = "https://a.pool.opentimestamps.org/digest" 
+         ots_path = os.path.join(self.storage_dir, f"{bundle_id}.ijrap.ots")
+         try:
             ctx = ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
@@ -174,9 +174,9 @@ class IJRAPForensicSealer:
                     with open(ots_path, "wb") as of:
                         of.write(response.read())
                     return ots_path
-        except Exception:
+         except Exception:
             return None
-        return None
+         return None
 
     def panic_wipe(self) -> bool:
         """Deletes the local private key from the application sandbox."""
