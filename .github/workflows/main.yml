@@ -37,8 +37,9 @@ jobs:
         run: |
           unset ANDROID_NDK_HOME
           unset ANDROID_SDK_ROOT
+          export NINJA_STATUS="[%f/%t] "
           export PATH="$HOME/.local/bin:$PATH"
-          buildozer android debug > build.log 2>&1 || { grep -iE "error:|exception|failed" build.log | tail -n 80; exit 1; }
+          script -q -e -c "buildozer android debug" build.log || { grep -iE "error:|exception|failed" build.log | tail -n 80; exit 1; }
 
       - name: Sauvegarde du log d'erreur
         if: failure()
