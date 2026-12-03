@@ -290,7 +290,7 @@ class IJRAPForensicSealer:
             bf.write(bytes_to_write)
             bf.flush()
 
-           ots_path = None
+        ots_path = None
         if enable_opentimestamps:
             ots_path = self.anchor_to_opentimestamps(block_sha256_hex, bundle_id)
 
