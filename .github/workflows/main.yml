@@ -41,7 +41,7 @@ jobs:
       - name: Compilation de l'APK Android
         run: |
           export PYTHONPATH=$(python -c "import site; print(':'.join(site.getsitepackages()))")
-          buildozer android debug
+          buildozer android debug > build.log 2>&1 || { tail -n 60 build.log; exit 1; }
 
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
