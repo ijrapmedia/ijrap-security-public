@@ -35,7 +35,7 @@ jobs:
 
       - name: Installation de Buildozer et Cython
         run: |
-          pip install --upgrade pip setuptools wheel setuptools-rust "sh==1.14.3"
+          pip install --upgrade pip "setuptools<70.0.0" "wheel<0.46.0" setuptools-rust "sh==1.14.3"
           pip install buildozer==1.5.0 cython==0.29.36
 
       - name: Compilation de l'APK Android
@@ -56,5 +56,6 @@ jobs:
         with:
           name: IJRAP-Security-Public-APK
           path: bin/*.apk
+          
           
           
