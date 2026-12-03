@@ -292,7 +292,7 @@ class IJRAPForensicSealer:
 
         ots_path = None
         if enable_opentimestamps:
-            ots_path = self.anchor_to_opentimestamps(block_sha256_hex, bundle_id)
+            ots_path = self.anchor_to_opentimestamps(block_sha256, bundle_id)
 
         # Chained public certificate (replaces Unix os.chmod permissions)
         certificate = {
