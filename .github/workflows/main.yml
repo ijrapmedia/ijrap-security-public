@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          sudo apt-get install -y build-essential ccache git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
 
       - name: Installation de Buildozer et Cython
         run: |
@@ -40,8 +40,10 @@ jobs:
 
       - name: Compilation de l'APK Android
         run: |
+          unset ANDROID_NDK_HOME
+          unset ANDROID_SDK_ROOT
           export PYTHONPATH=$(python -c "import site; print(':'.join(site.getsitepackages()))")
-          buildozer android debug > build.log 2>&1 || { tail -n 250 build.log; exit 1; }
+          buildozer android debug > build.log 2>&1 || { grep -iE "error:|exception|failed" build.log | tail -n 80; exit 1; }
 
       - name: Sauvegarde du log d'erreur
         if: failure()
@@ -56,6 +58,4 @@ jobs:
         with:
           name: IJRAP-Security-Public-APK
           path: bin/*.apk
-          
-          
           
