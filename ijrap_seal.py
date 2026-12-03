@@ -152,7 +152,7 @@ class IJRAPForensicSealer:
     def anchor_to_opentimestamps(self, block_sha256_hex: str, bundle_id: str) -> Optional[str]:
          """Anchors the monolithic block digest into the Bitcoin blockchain via OpenTimestamps."""
         
-        import ssl
+         import ssl
         digest_bytes = bytes.fromhex(block_sha256_hex)
         calendar_url = "https://a.pool.opentimestamps.org/digest" 
         ots_path = os.path.join(self.storage_dir, f"{bundle_id}.ijrap.ots")
