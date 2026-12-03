@@ -9,7 +9,6 @@ version = 1.0.0
 
 requirements = python3,kivy,openssl,cryptography
 p4a.branch = develop
-p4a.branch = release-2024.01.21
 orientation = portrait
 fullscreen = 0
 
