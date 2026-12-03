@@ -7,8 +7,9 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
 version = 1.0.0
 
-requirements = python3,kivy,openssl,cryptography==38.0.4
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography
 p4a.branch = release-2024.01.21
+
 orientation = portrait
 fullscreen = 0
 
@@ -16,7 +17,7 @@ android.permissions = INTERNET,CAMERA,RECORD_AUDIO,ACCESS_FINE_LOCATION,ACCESS_C
 android.api = 33
 android.minapi = 21
 android.ndk = 25b
-android.archs = armeabi-v7a
+android.archs = armeabi-v7a, arm64-v8a
 android.allow_backup = False
 android.accept_sdk_license = True
 
