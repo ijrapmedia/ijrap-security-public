@@ -190,7 +190,7 @@ class SecurityScreen(Screen):
             f"IJRAP_SALT_2026:{self.entered_pin}".encode("utf-8")
         ).hexdigest()
 
-         if candidate_hash == self.NORMAL_PIN_HASH:
+        if candidate_hash == self.NORMAL_PIN_HASH:
             try:
                 app.duress_mode = False
                 app.init_sealer(self.entered_pin)
