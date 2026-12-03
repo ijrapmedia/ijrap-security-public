@@ -191,9 +191,10 @@ class IJRAPForensicSealer:
         title: str,
         written_report: str,
         previous_chain_hash: str,
-        media_buffers: dict[str, tuple[str, bytes]] | None = None,
-        gps_coords: tuple[float, float] = (0.0, 0.0),
-        encryption_passphrase: str | None = None,
+        media_buffers: Optional[dict] = None,
+        gps_coords: tuple = (0.0, 0.0),
+        encryption_passphrase: Optional[str] = None,
+        
         enable_opentimestamps: bool = True,
     ) -> dict:
         """
@@ -289,10 +290,9 @@ class IJRAPForensicSealer:
             bf.write(bytes_to_write)
             bf.flush()
 
-        # External OpenTimestamps anchoring
-        ots_path = None
+           ots_path = None
         if enable_opentimestamps:
-            ots_path = self._request_opentimestamp(bundle_id, block_sha256)
+            ots_path = self.anchor_to_opentimestamps(block_sha256_hex, bundle_id)
 
         # Chained public certificate (replaces Unix os.chmod permissions)
         certificate = {
@@ -339,9 +339,9 @@ def attach_optional_c2pa_seal(
     investigator_id: str,
     bundle_id: str,
     sha3_512_digest: str,
-    cert_pem: bytes | None = None,
-    key_pem: bytes | None = None,
-    gps_coords: tuple[float, float] | None = None,
+    cert_pem: Optional[bytes] = None,
+    key_pem: Optional[bytes] = None,
+    gps_coords: Optional[tuple] = None,
 ) -> bytes:
     """
     Signe un média en mémoire vive (RAM) avec C2PA si activé et configuré.
