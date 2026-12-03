@@ -30,16 +30,16 @@ jobs:
 
       - name: Installation de Buildozer et Cython
         run: |
-          python3 -m pip install --upgrade pip "setuptools<70.0.0" "wheel<0.46.0" maturin meson "ninja==1.10.2.4" "sh==1.14.3"
+          python3 -m pip install --upgrade pip "setuptools<70.0.0" "wheel<0.46.0" "setuptools-rust<1.9.0" "sh==1.14.3"
           python3 -m pip install buildozer==1.5.0 cython==0.29.36
-          
+
       - name: Compilation de l'APK Android
         run: |
           unset ANDROID_NDK_HOME
           unset ANDROID_SDK_ROOT
-          export NINJA_STATUS="[%f/%t] "
+          export PYTHONPATH="/usr/local/lib/python3.10/dist-packages:$HOME/.local/lib/python3.10/site-packages"
           export PATH="$HOME/.local/bin:$PATH"
-          script -q -e -c "buildozer android debug" build.log || { grep -iE "error:|exception|failed" build.log | tail -n 80; exit 1; }
+          buildozer android debug > build.log 2>&1 || { tail -n 80 build.log; exit 1; }
 
       - name: Sauvegarde du log d'erreur
         if: failure()
