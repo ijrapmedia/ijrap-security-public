@@ -42,8 +42,8 @@ jobs:
         run: |
           unset ANDROID_NDK_HOME
           unset ANDROID_SDK_ROOT
-          export PYTHONPATH=$(python -c "import site; print(':'.join(site.getsitepackages()))")
-          buildozer android debug > build.log 2>&1 || { grep -iE "error:|exception|failed" build.log | tail -n 80; exit 1; }  
+          python -m pip install --upgrade --target=$(python -c "import site; print(site.getsitepackages()[0])") "setuptools<70.0.0" "wheel<0.46.0" "setuptools-rust<1.9.0"
+          buildozer android debug > build.log 2>&1 || { grep -iE "error:|exception|failed" build.log | tail -n 80; exit 1; }
 
       - name: Sauvegarde du log d'erreur
         if: failure()
