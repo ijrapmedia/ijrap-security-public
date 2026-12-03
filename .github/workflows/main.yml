@@ -41,11 +41,20 @@ jobs:
       - name: Compilation de l'APK Android
         run: |
           export PYTHONPATH=$(python -c "import site; print(':'.join(site.getsitepackages()))")
-          buildozer android debug > build.log 2>&1 || { tail -n 60 build.log; exit 1; }
+          buildozer android debug > build.log 2>&1 || { tail -n 250 build.log; exit 1; }
+
+      - name: Sauvegarde du log d'erreur
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-error-log
+          path: build.log
 
       - name: Sauvegarde de l'APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: IJRAP-Security-Public-APK
           path: bin/*.apk
+          
           
