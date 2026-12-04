@@ -6,6 +6,13 @@
 import hashlib
 import json
 import os
+import base64
+import io
+import tarfile
+from kivy.uix.boxlayout import BoxLayout
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from kivy.app import App
 from kivy.core.window import Window
@@ -15,13 +22,7 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-try:
-    from android.permissions import Permission, request_permissions
-    from androidstorage4kivy import Chooser, SharedStorage
-    IS_ANDROID = True
-except ImportError:
-    from plyer import filechooser
-    IS_ANDROID = False
+from plyer import filechooser
 
 from ijrap_seal import IJRAPForensicSealer
 
@@ -230,49 +231,33 @@ class SecurityScreen(Screen):
 class VaultScreen(Screen):
     selected_media_path = StringProperty("")
 
-    chooser = None
-
     def pick_media(self):
         try:
-            if IS_ANDROID:
-                request_permissions([
-                    Permission.READ_EXTERNAL_STORAGE,
-                    Permission.READ_MEDIA_IMAGES,
-                    Permission.READ_MEDIA_VIDEO,
-                    Permission.READ_MEDIA_AUDIO,
-                ])
-                if self.chooser is None:
-                    self.chooser = Chooser(self.handle_media_selection)
-                self.chooser.choose_content("*/*")
-            else:
-                filechooser.open_file(on_selection=self.handle_media_selection)
+            filechooser.open_file(on_selection=self.handle_media_selection)
         except Exception as exc:
             Popup(
                 title="Media Picker Error",
                 content=Label(text=str(exc), text_size=(260, None)),
                 size_hint=(0.85, 0.35),
-            ).open()    
+            ).open()
 
     def handle_media_selection(self, selection):
         if selection:
-            if IS_ANDROID:
-                ss = SharedStorage()
-                local_path = ss.copy_from_shared(selection[0])
-            else:
-                local_path = selection[0]
-
-            if local_path and os.path.exists(local_path):
-                self.selected_media_path = local_path
-                filename = os.path.basename(local_path)
-                self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
-                self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
+            self.selected_media_path = selection[0]
+            filename = os.path.basename(self.selected_media_path)
+            self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
+            self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
 
     def inspect_certificate(self, cert_filename: str):
         app = App.get_running_app()
-        cert_path = os.path.join(app.get_vault_dir(), cert_filename)
+        vault_dir = app.get_vault_dir()
+        cert_path = os.path.join(vault_dir, cert_filename)
+        enc_path = cert_path.replace(".json", ".ijrap.enc")
+
         try:
             with open(cert_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+
             info = (
                 f"File: {cert_filename}\n"
                 f"UTC: {data.get('timestamp_utc', 'N/A')}\n"
@@ -280,18 +265,86 @@ class VaultScreen(Screen):
                 f"Prev Hash: {str(data.get('previous_chain_hash', 'GENESIS'))[:18]}...\n"
                 f"Integrity: SEALED & VERIFIED"
             )
-            Popup(
+
+            layout = BoxLayout(orientation="vertical", spacing="10dp", padding="10dp")
+            layout.add_widget(Label(text=info, text_size=(270, None)))
+
+            decrypt_btn = Button(
+                text="DECRYPT & EXPORT TO DOWNLOADS",
+                size_hint_y=None,
+                height="44dp",
+                background_normal="",
+                background_color=(0.08, 0.55, 0.35, 1),
+                bold=True,
+            )
+
+            popup = Popup(
                 title="Forensic Certificate Audit",
-                content=Label(text=info, text_size=(270, None)),
-                size_hint=(0.9, 0.5),
-            ).open()
+                content=layout,
+                size_hint=(0.9, 0.55),
+            )
+
+            def do_decrypt(instance):
+                try:
+                    salt_hex = data.get("encryption", {}).get("kdf_salt_hex", "")
+                    if not salt_hex:
+                        raise ValueError("KDF salt missing in certificate.")
+                    salt = bytes.fromhex(salt_hex)
+
+                    kdf = PBKDF2HMAC(
+                        algorithm=hashes.SHA256(),
+                        length=32,
+                        salt=salt,
+                        iterations=310000,
+                    )
+                    key = base64.urlsafe_b64encode(
+                        kdf.derive(app.session_secret.encode("utf-8"))
+                    )
+                    cipher = Fernet(key)
+
+                    with open(enc_path, "rb") as ef:
+                        tar_bytes = cipher.decrypt(ef.read())
+
+                    android_dl = "/storage/emulated/0/Download/IJRAP_Decrypted"
+                    if os.path.exists("/storage/emulated/0"):
+                        out_base = android_dl
+                    else:
+                        out_base = os.path.join(os.path.expanduser("~"), "Downloads", "IJRAP_Decrypted")
+
+                    folder_name = cert_filename.replace(".json", "")
+                    out_dir = os.path.join(out_base, folder_name)
+                    os.makedirs(out_dir, exist_ok=True)
+
+                    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r") as tar:
+                        tar.extractall(path=out_dir)
+
+                    popup.dismiss()
+                    Popup(
+                        title="Decryption Successful",
+                        content=Label(
+                            text=f"Saved in:\nDownload/IJRAP_Decrypted/{folder_name}",
+                            text_size=(260, None),
+                        ),
+                        size_hint=(0.88, 0.4),
+                    ).open()
+                except Exception as dec_err:
+                    Popup(
+                        title="Decryption Error",
+                        content=Label(text=str(dec_err), text_size=(260, None)),
+                        size_hint=(0.88, 0.4),
+                    ).open()
+
+            decrypt_btn.bind(on_press=do_decrypt)
+            layout.add_widget(decrypt_btn)
+            popup.open()
+
         except Exception as exc:
             Popup(
                 title="Audit Error",
                 content=Label(text=str(exc), text_size=(260, None)),
                 size_hint=(0.85, 0.35),
             ).open()
-            
+                         
     def seal_note(self):
         app = App.get_running_app()
         title = self.ids.title_input.text.strip()
@@ -305,11 +358,15 @@ class VaultScreen(Screen):
             ).open()
             return
 
+        # In duress mode, simulate saving without writing anything to disk
+        if app.duress_mode or app.sealer is None:
+            self.ids.title_input.text = ""
+            self.ids.note_input.text = ""
+            return
+
         try:
             media_payload = {}
             if self.selected_media_path and os.path.exists(self.selected_media_path):
-                if os.path.getsize(self.selected_media_path) > 50 * 1024 * 1024:
-                    raise ValueError("Media file exceeds 50 MB RAM limit.")
                 fname = os.path.basename(self.selected_media_path)
                 with open(self.selected_media_path, "rb") as mf:
                     raw_media = mf.read()
@@ -324,18 +381,13 @@ class VaultScreen(Screen):
                 encryption_passphrase=app.session_secret,
                 enable_opentimestamps=True,
             )
+            
 
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
-            if IS_ANDROID:
-                if self.selected_media_path and os.path.exists(self.selected_media_path):
-                    os.remove(self.selected_media_path)
-                if self.chooser:
-                    self.chooser.delete_shared()
-
             self.selected_media_path = ""
             self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
-            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)              
+            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
             
             app.refresh_list()
 
