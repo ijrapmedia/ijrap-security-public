@@ -378,13 +378,32 @@ class IJRAPSecurityApp(App):
 
     def refresh_list(self):
         screen = self.root.get_screen("vault")
+        box = screen.ids.cert_list_box
+        box.clear_widgets()
+
         if self.duress_mode:
-            screen.ids.list_label.text = "No sealed records found."
+            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
             return
-        files = sorted([f for f in os.listdir(self.get_vault_dir()) if f.endswith(".json")])
-        screen.ids.list_label.text = (
-            "\n".join(f"• {f}" for f in files) if files else "No sealed records found."
+
+        files = sorted(
+            [f for f in os.listdir(self.get_vault_dir()) if f.endswith(".json")],
+            reverse=True,
         )
+        if not files:
+            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
+            return
+
+        for fname in files:
+            btn = Button(
+                text=f"LOCKED: {fname}",
+                size_hint_y=None,
+                height="40dp",
+                background_normal="",
+                background_color=(0.14, 0.17, 0.22, 1),
+                color=(0.20, 0.78, 0.55, 1),
+            )
+            btn.bind(on_press=lambda instance, f=fname: screen.inspect_certificate(f))
+            box.add_widget(btn)
 
 
 if __name__ == "__main__":
