@@ -286,14 +286,23 @@ class VaultScreen(Screen):
             return
 
         try:
+            media_payload = {}
+            if self.selected_media_path and os.path.exists(self.selected_media_path):
+                fname = os.path.basename(self.selected_media_path)
+                with open(self.selected_media_path, "rb") as mf:
+                    raw_media = mf.read()
+                media_payload["attached_evidence"] = (fname, raw_media)
+
             prev_hash = app.get_last_chain_hash()
             cert = app.sealer.seal_in_memory_bundle(
                 title=title,
                 written_report=note,
                 previous_chain_hash=prev_hash,
+                media_buffers=media_payload if media_payload else None,
                 encryption_passphrase=app.session_secret,
                 enable_opentimestamps=True,
             )
+            
 
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
