@@ -21,6 +21,10 @@ android.archs = armeabi-v7a, arm64-v8a
 android.allow_backup = False
 android.accept_sdk_license = True
 
+icon.filename = %(source.dir)s/icon.png
+presplash.filename = %(source.dir)s/presplash.png
+android.presplash_color = #FFFFFF
+
 [buildozer]
 
 log_level = 2
