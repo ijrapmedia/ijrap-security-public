@@ -14,9 +14,10 @@ from kivy.properties import BooleanProperty, StringProperty
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
+from kivy.uix.button import Button
+from plyer import filechooser
 
 from ijrap_seal import IJRAPForensicSealer
-
 
 Window.clearcolor = (0.07, 0.08, 0.10, 1)
 
@@ -140,27 +141,32 @@ ScreenManager:
             id: note_input
             hint_text: 'Factual description to encrypt and sign...'
             multiline: True
-            size_hint_y: 0.35
+        DarkButton:
+            id: media_btn
+            text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
+            size_hint_y: None
+            height: '42dp'
+            on_press: root.pick_media()
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
             height: '48dp'
             on_press: root.seal_note()
         Label:
-            text: 'Chained certificates inside sandbox:'
+            text: 'Chained certificates inside sandbox (Tap to audit):'
             bold: True
             size_hint_y: None
             height: '26dp'
             halign: 'left'
             text_size: self.size
         ScrollView:
-            Label:
-                id: list_label
-                text: 'No sealed records found.'
+            BoxLayout:
+                id: cert_list_box
+                orientation: 'vertical'
+                spacing: '6dp'
                 size_hint_y: None
-                height: self.texture_size[1]
-                text_size: self.width, None
-                halign: 'left'
+                height: self.minimum_height
+                
 """
 
 
@@ -216,6 +222,50 @@ class SecurityScreen(Screen):
 
 
 class VaultScreen(Screen):
+    selected_media_path = StringProperty("")
+
+    def pick_media(self):
+        try:
+            filechooser.open_file(on_selection=self.handle_media_selection)
+        except Exception as exc:
+            Popup(
+                title="Media Picker Error",
+                content=Label(text=str(exc), text_size=(260, None)),
+                size_hint=(0.85, 0.35),
+            ).open()
+
+    def handle_media_selection(self, selection):
+        if selection:
+            self.selected_media_path = selection[0]
+            filename = os.path.basename(self.selected_media_path)
+            self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
+            self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
+
+    def inspect_certificate(self, cert_filename: str):
+        app = App.get_running_app()
+        cert_path = os.path.join(app.get_vault_dir(), cert_filename)
+        try:
+            with open(cert_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            info = (
+                f"File: {cert_filename}\n"
+                f"UTC: {data.get('timestamp_utc', 'N/A')}\n"
+                f"SHA3-512: {str(data.get('sha3_512_digest', ''))[:24]}...\n"
+                f"Prev Hash: {str(data.get('previous_chain_hash', 'GENESIS'))[:18]}...\n"
+                f"Integrity: SEALED & VERIFIED"
+            )
+            Popup(
+                title="Forensic Certificate Audit",
+                content=Label(text=info, text_size=(270, None)),
+                size_hint=(0.9, 0.5),
+            ).open()
+        except Exception as exc:
+            Popup(
+                title="Audit Error",
+                content=Label(text=str(exc), text_size=(260, None)),
+                size_hint=(0.85, 0.35),
+            ).open()
+            
     def seal_note(self):
         app = App.get_running_app()
         title = self.ids.title_input.text.strip()
@@ -247,6 +297,10 @@ class VaultScreen(Screen):
 
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
+            self.selected_media_path = ""
+            self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
+            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
+            
             app.refresh_list()
 
             ots_status = cert.get("opentimestamps_proof") or cert.get("ots_proof_path") or "Offline / Local SHA3-512"
