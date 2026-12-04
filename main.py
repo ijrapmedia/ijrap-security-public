@@ -15,7 +15,13 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-from plyer import filechooser
+try:
+    from android.permissions import Permission, request_permissions
+    from androidstorage4kivy import Chooser
+    IS_ANDROID = True
+except ImportError:
+    from plyer import filechooser
+    IS_ANDROID = False
 
 from ijrap_seal import IJRAPForensicSealer
 
@@ -224,15 +230,28 @@ class SecurityScreen(Screen):
 class VaultScreen(Screen):
     selected_media_path = StringProperty("")
 
+    chooser = None
+
     def pick_media(self):
         try:
-            filechooser.open_file(on_selection=self.handle_media_selection)
+            if IS_ANDROID:
+                request_permissions([
+                    Permission.READ_EXTERNAL_STORAGE,
+                    Permission.READ_MEDIA_IMAGES,
+                    Permission.READ_MEDIA_VIDEO,
+                    Permission.READ_MEDIA_AUDIO,
+                ])
+                if self.chooser is None:
+                    self.chooser = Chooser(self.handle_media_selection)
+                self.chooser.choose_content("*/*")
+            else:
+                filechooser.open_file(on_selection=self.handle_media_selection)
         except Exception as exc:
             Popup(
                 title="Media Picker Error",
                 content=Label(text=str(exc), text_size=(260, None)),
                 size_hint=(0.85, 0.35),
-            ).open()
+            ).open()    
 
     def handle_media_selection(self, selection):
         if selection:
@@ -306,6 +325,9 @@ class VaultScreen(Screen):
 
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
+            if IS_ANDROID and self.chooser:
+                self.chooser.delete_shared()
+                        
             self.selected_media_path = ""
             self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
             self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
