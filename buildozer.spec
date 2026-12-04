@@ -5,10 +5,9 @@ package.name = ijrappublic
 package.domain = org.ijraplabs
 source.dir = .
 source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
-version = 1.0.1
+version = 1.0.2
 
-requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer
-p4a.branch = release-2024.01.21
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer,androidstorage4kivy
 
 orientation = portrait
 fullscreen = 0
