@@ -17,7 +17,7 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
 try:
     from android.permissions import Permission, request_permissions
-    from androidstorage4kivy import Chooser
+    from androidstorage4kivy import Chooser, SharedStorage
     IS_ANDROID = True
 except ImportError:
     from plyer import filechooser
@@ -255,10 +255,17 @@ class VaultScreen(Screen):
 
     def handle_media_selection(self, selection):
         if selection:
-            self.selected_media_path = selection[0]
-            filename = os.path.basename(self.selected_media_path)
-            self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
-            self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
+            if IS_ANDROID:
+                ss = SharedStorage()
+                local_path = ss.copy_from_shared(selection[0])
+            else:
+                local_path = selection[0]
+
+            if local_path and os.path.exists(local_path):
+                self.selected_media_path = local_path
+                filename = os.path.basename(local_path)
+                self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
+                self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
 
     def inspect_certificate(self, cert_filename: str):
         app = App.get_running_app()
@@ -298,15 +305,11 @@ class VaultScreen(Screen):
             ).open()
             return
 
-        # In duress mode, simulate saving without writing anything to disk
-        if app.duress_mode or app.sealer is None:
-            self.ids.title_input.text = ""
-            self.ids.note_input.text = ""
-            return
-
         try:
             media_payload = {}
             if self.selected_media_path and os.path.exists(self.selected_media_path):
+                if os.path.getsize(self.selected_media_path) > 50 * 1024 * 1024:
+                    raise ValueError("Media file exceeds 50 MB RAM limit.")
                 fname = os.path.basename(self.selected_media_path)
                 with open(self.selected_media_path, "rb") as mf:
                     raw_media = mf.read()
@@ -321,16 +324,18 @@ class VaultScreen(Screen):
                 encryption_passphrase=app.session_secret,
                 enable_opentimestamps=True,
             )
-            
 
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
-            if IS_ANDROID and self.chooser:
-                self.chooser.delete_shared()
-                        
+            if IS_ANDROID:
+                if self.selected_media_path and os.path.exists(self.selected_media_path):
+                    os.remove(self.selected_media_path)
+                if self.chooser:
+                    self.chooser.delete_shared()
+
             self.selected_media_path = ""
             self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
-            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
+            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)              
             
             app.refresh_list()
 
