@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
 version = 1.0.2
 
-requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer,androidstorage4kivy
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,pyjnius,plyer,androidstorage4kivy
 
 orientation = portrait
 fullscreen = 0
@@ -17,6 +17,7 @@ android.api = 33
 android.minapi = 21
 android.ndk = 25b
 android.archs = armeabi-v7a, arm64-v8a
+android.enable_androidx = True
 android.allow_backup = False
 android.accept_sdk_license = True
 
