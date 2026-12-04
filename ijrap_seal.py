@@ -18,9 +18,10 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
-
 from cryptography.fernet import Fernet
+from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
+
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
@@ -78,7 +79,7 @@ class IJRAPForensicSealer:
 
         if os.path.exists(priv_path):
             with open(priv_path, "rb") as kf:
-                private_key = serialization.load_pem_private_key(kf.read(), password=pwd_bytes)
+                private_key = serialization.load_pem_private_key(kf.read(), password=pwd_bytes, backend=default_backend())
         else:
             private_key = ed25519.Ed25519PrivateKey.generate()
             pem_bytes = private_key.private_bytes(
@@ -114,6 +115,7 @@ class IJRAPForensicSealer:
             length=32,
             salt=salt,
             iterations=480000,
+            backend=default_backend(),
         )
         return base64.urlsafe_b64encode(kdf.derive(passphrase.encode("utf-8")))
 
