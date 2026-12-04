@@ -21,14 +21,15 @@ Our strategic focus is on independent journalists, citizen reporters, whistleblo
 - **Anti-Seizure Encryption & Panic Wipe (Tella-Inspired):** Encrypts the entire `.ijrap` container in RAM prior to storage (`.ijrap.enc` using PBKDF2-HMAC-SHA256 + Fernet) so no unencrypted media ever touches flash memory, complemented by an emergency `panic_wipe()` function to destroy the local signing key.
 - **Decentralized Timestamping (OpenTimestamps):** Anchors the 32-byte SHA-256 digest of the monolithic block onto the Bitcoin blockchain via OpenTimestamps (`.ijrap.ots`) when online, while remaining 100% non-blocking in offline field environments (`pending_offline`).
 
-## Strict "Zero-Gallery" Policy & Volatile Memory (RAM) Capture
 
-Unlike consumer-grade media verification tools that allow users to import pre-existing files from a device's local gallery, **IJRAP Security enforces a strict Zero-Gallery, Live-Capture-Only architecture**:
+## "Zero-Gallery" Architecture & Volatile Memory (RAM) Sealing
 
-* **Prevention of Pre-Capture Tampering:** Access to the device's public gallery and external file picker is completely blocked at the application level. All audiovisual streams (photo, video, audio) and written field notes must be captured live through hardware sensors at the exact moment of investigation.
-* **In-Memory Forensic Sealing (RAM-Only):** Captured media buffers, consent metadata, and cryptographic signatures (Ed25519, Lamport PQC, C2PA Content Credentials) are assembled, hashed, and encrypted strictly in volatile memory (RAM) via `ijrap_seal.py` and `c2pa_bridge.py`.
-* **Zero Plaintext Disk Footprint:** Unsealed or unencrypted media is never written to the device's flash storage, eliminating the risk of file substitution, synthetic media injection (deepfakes), or unauthorized local tampering prior to sealing.
-  
+IJRAP Security is engineered to eliminate unencrypted media exposure on mobile devices:
+
+- **Current Prototype (v1.0.1 — Evaluation Mode):** Supports importing local audio, photo, or video files directly into volatile memory (`media_buffers`) alongside written field observations for immediate cryptographic sealing and forensic auditing.
+- **Target Architecture (v2.0 — Strict Zero-Gallery Mode):** Direct hardware sensor integration (Camera2 / MediaRecorder) capturing audiovisual streams straight into RAM without ever writing plaintext files to the device's public gallery.
+- **Zero Plaintext Disk Footprint:** Unsealed media is never written to the application sandbox storage, preventing file substitution or local tampering prior to AES encryption.
+
 ## Prerequisites
 
 - **Python 3.10 or higher** must be installed on your machine (verify with `python --version`).
@@ -77,17 +78,21 @@ print("Sealed Block:", cert["monolithic_block_file"])
 print("SHA3-512 Digest:", cert["sha3_512_digest"])
 ```
 
-### 2. Mobile App Prototype (`main.py`)
+### 2. Mobile App Prototype (`main.py` — v1.0.1)
 
-This repository includes a lightweight **Kivy mobile application** (`main.py`) featuring:
+This repository includes a lightweight Kivy mobile application (`main.py`) featuring:
 - **Duress & Decoy PIN Vault:** Operational protection against forced device unlocking (`1234` standard vault / `9999` decoy empty view).
+- **In-Memory Media & Text Sealing:** Attach photo, audio, or video files (`plyer.filechooser`) and seal them in RAM with SHA3-512, Ed25519, Lamport PQC, and OpenTimestamps.
+- **Interactive Certificate Audit:** Tap any sealed `.json` record inside the sandbox list to inspect its UTC timestamp, SHA3-512 digest, and chain hash.
 - **One-Tap Panic Wipe:** Immediate deletion of the local encrypted Ed25519 private key from the app sandbox.
 - **Automated APK Pipeline:** Configured via `buildozer.spec` and GitHub Actions (`.github/workflows/main.yml`).
 
 To run the mobile UI locally on a desktop for testing:
+
 ```bash
 python main.py
 ```
+
 
 ### 3. Independent Verification & Unpacking (`verify_and_unpack.py`)
 
@@ -96,9 +101,10 @@ Audit any public certificate (`<bundle_id>.json`), verify both **Ed25519** and *
 python verify_and_unpack.py ./vault/IJRAP_20261117T100000Z_ab12cd34.json IJRAP_MASTER_1234
 ```
 
-## Roadmap & Open Collaboration
+## Roadmap, Co-Production & Open Collaboration
 
-We welcome security engineers, mobile developers, and civic-tech contributors to open **Issues** or **Pull Requests** on the following milestones:
+This functional MVP (v1.0.1) is open for **academic co-production, institutional partnerships, and independent security audits**. We welcome security engineers, mobile developers, universities, and civic-tech contributors to open Issues or Pull Requests on the following milestones:
+
 - **Hardware-Backed Attestation:** Bridging `proofmode.csv` metadata and Ed25519 device keys with hardware-backed Android Keystore / StrongBox and iOS Secure Enclave attestation.
 - **Native Hardware Bridge:** Integrating native Android/iOS camera, microphone, and GPS sensor streams directly into memory buffers (`media_buffers`).
 - **NIST Post-Quantum Standardization:** Integrating NIST-standardized PQ signature schemes (ML-DSA / SLH-DSA) alongside Ed25519 and Lamport-SHA3-512.
