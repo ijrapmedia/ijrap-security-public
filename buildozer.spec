@@ -5,15 +5,15 @@ package.name = ijrappublic
 package.domain = org.ijraplabs
 source.dir = .
 source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
-version = 1.0.0
+version = 1.0.1
 
-requirements = python3,kivy==2.3.0,openssl,cffi,cryptography
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer
 p4a.branch = release-2024.01.21
 
 orientation = portrait
 fullscreen = 0
 
-android.permissions = INTERNET,CAMERA,RECORD_AUDIO,ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION
+android.permissions = INTERNET,CAMERA,RECORD_AUDIO,ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,READ_MEDIA_IMAGES,READ_MEDIA_VIDEO,READ_MEDIA_AUDIO
 android.api = 33
 android.minapi = 21
 android.ndk = 25b
