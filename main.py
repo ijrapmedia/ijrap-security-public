@@ -13,6 +13,7 @@ from kivy.uix.boxlayout import BoxLayout
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.backends import default_backend
 
 from kivy.app import App
 from kivy.core.window import Window
@@ -296,7 +297,9 @@ class VaultScreen(Screen):
                         length=32,
                         salt=salt,
                         iterations=310000,
-                    )
+                        backend=default_backend(),
+                                        )
+                    
                     key = base64.urlsafe_b64encode(
                         kdf.derive(app.session_secret.encode("utf-8"))
                     )
