@@ -403,26 +403,64 @@ class VaultScreen(Screen):
                 android_dl = "/storage/emulated/0/Download/IJRAP_Decrypted"
                 try:
                     if os.path.exists("/storage/emulated/0"):
-                        out_dir = os.path.join(android_dl, folder_name)
-                        os.makedirs(out_dir, exist_ok=True)
+                        base_dl = android_dl
                     else:
-                        out_dir = os.path.join(os.path.expanduser("~"), "Downloads", "IJRAP_Decrypted", folder_name)
-                        os.makedirs(out_dir, exist_ok=True)
+                        base_dl = os.path.join(os.path.expanduser("~"), "Downloads", "IJRAP_Decrypted")
+                    out_dir = os.path.join(base_dl, folder_name)
+                    os.makedirs(out_dir, exist_ok=True)
                 except PermissionError:
-                    out_dir = os.path.join(app.user_data_dir, "IJRAP_Decrypted", folder_name)
+                    base_dl = os.path.join(app.user_data_dir, "IJRAP_Decrypted")
+                    out_dir = os.path.join(base_dl, folder_name)
                     os.makedirs(out_dir, exist_ok=True)
 
                 with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
                     tar.extractall(path=out_dir)
 
+                ots_src = cert_path.replace(".json", ".ijrap.ots")
+                if os.path.exists(ots_src):
+                    with open(ots_src, "rb") as f_in, open(os.path.join(out_dir, f"{folder_name}.ijrap.ots"), "wb") as f_out:
+                        f_out.write(f_in.read())
+
+                verified_count = 0
+                tampered_files = []
+                manifest_path = os.path.join(out_dir, "manifest.json")
+                if os.path.exists(manifest_path):
+                    with open(manifest_path, "r", encoding="utf-8") as mf:
+                        manifest_data = json.load(mf)
+                    streams = manifest_data.get("hashed_streams", {})
+                    for _, meta in streams.items():
+                        fname = meta.get("filename", "")
+                        expected_sha256 = meta.get("sha256", "")
+                        fpath = os.path.join(out_dir, fname)
+                        if fname and os.path.exists(fpath):
+                            with open(fpath, "rb") as check_f:
+                                actual_sha256 = hashlib.sha256(check_f.read()).hexdigest()
+                            if actual_sha256 == expected_sha256:
+                                verified_count += 1
+                            else:
+                                tampered_files.append(fname)
+
+                zip_path = os.path.join(base_dl, f"{folder_name}_FORENSIC_BUNDLE.zip")
+                with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+                    for root_dir, _, files in os.walk(out_dir):
+                        for file in files:
+                            full_p = os.path.join(root_dir, file)
+                            rel_p = os.path.relpath(full_p, out_dir)
+                            zf.write(full_p, arcname=rel_p)
+
+                if tampered_files:
+                    audit_status = f"ALERT: ALTERATION IN {', '.join(tampered_files)}"
+                else:
+                    audit_status = f"SHA-256 AUDIT: VERIFIED ({verified_count} media intact)"
+
                 popup.dismiss()
                 Popup(
-                    title="Decryption Successful",
+                    title="Forensic Export & Audit Complete",
                     content=Label(
-                        text=f"Saved in:\n{out_dir}",
+                        text=f"{audit_status}\n\nZIP Archive:\n{zip_path}",
                         text_size=(260, None),
                     ),
-                    size_hint=(0.88, 0.4),
+                    size_hint=(0.90, 0.48),
                 ).open()
             except Exception as dec_err:
                 Popup(
@@ -433,7 +471,7 @@ class VaultScreen(Screen):
                     ),
                     size_hint=(0.88, 0.4),
                 ).open()
-
+                    
             decrypt_btn.bind(on_press=do_decrypt)
             layout.add_widget(decrypt_btn)
             popup.open()
