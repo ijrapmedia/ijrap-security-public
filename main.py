@@ -300,55 +300,68 @@ class VaultScreen(Screen):
 
             def do_decrypt(instance):
                 try:
-                    salt_hex = data.get("encryption", {}).get("kdf_salt_hex", "")
-                    if not salt_hex:
-                        raise ValueError("KDF salt missing in certificate.")
-                    salt = bytes.fromhex(salt_hex)
+                enc_meta = data.get("encryption", {})
+                salt_hex = (
+                    enc_meta.get("kdf_salt_hex")
+                    or enc_meta.get("salt_hex")
+                    or enc_meta.get("salt")
+                )
+                if not salt_hex:
+                    raise ValueError("KDF salt missing in certificate.")
+                salt = bytes.fromhex(salt_hex)
 
-                    kdf = PBKDF2HMAC(
-                        algorithm=hashes.SHA256(),
-                        length=32,
-                        salt=salt,
-                        iterations=310000,
-                        backend=default_backend(),
-                                        )
-                    
-                    key = base64.urlsafe_b64encode(
-                        kdf.derive(app.session_secret.encode("utf-8"))
-                    )
-                    cipher = Fernet(key)
+                iterations = enc_meta.get("kdf_iterations", 480000)
 
-                    with open(enc_path, "rb") as ef:
-                        tar_bytes = cipher.decrypt(ef.read())
+                kdf = PBKDF2HMAC(
+                    algorithm=hashes.SHA256(),
+                    length=32,
+                    salt=salt,
+                    iterations=iterations,
+                    backend=default_backend(),
+                )
 
-                    android_dl = "/storage/emulated/0/Download/IJRAP_Decrypted"
+                key = base64.urlsafe_b64encode(
+                    kdf.derive(app.session_secret.encode("utf-8"))
+                )
+                cipher = Fernet(key)
+
+                with open(enc_path, "rb") as ef:
+                    tar_bytes = cipher.decrypt(ef.read())
+
+                folder_name = cert_filename.replace(".json", "")
+                android_dl = "/storage/emulated/0/Download/IJRAP_Decrypted"
+                try:
                     if os.path.exists("/storage/emulated/0"):
-                        out_base = android_dl
+                        out_dir = os.path.join(android_dl, folder_name)
+                        os.makedirs(out_dir, exist_ok=True)
                     else:
-                        out_base = os.path.join(os.path.expanduser("~"), "Downloads", "IJRAP_Decrypted")
-
-                    folder_name = cert_filename.replace(".json", "")
-                    out_dir = os.path.join(out_base, folder_name)
+                        out_dir = os.path.join(os.path.expanduser("~"), "Downloads", "IJRAP_Decrypted", folder_name)
+                        os.makedirs(out_dir, exist_ok=True)
+                except PermissionError:
+                    out_dir = os.path.join(app.user_data_dir, "IJRAP_Decrypted", folder_name)
                     os.makedirs(out_dir, exist_ok=True)
 
-                    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r") as tar:
-                        tar.extractall(path=out_dir)
+                with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
+                    tar.extractall(path=out_dir)
 
-                    popup.dismiss()
-                    Popup(
-                        title="Decryption Successful",
-                        content=Label(
-                            text=f"Saved in:\nDownload/IJRAP_Decrypted/{folder_name}",
-                            text_size=(260, None),
-                        ),
-                        size_hint=(0.88, 0.4),
-                    ).open()
-                except Exception as dec_err:
-                    Popup(
-                        title="Decryption Error",
-                        content=Label(text=str(dec_err), text_size=(260, None)),
-                        size_hint=(0.88, 0.4),
-                    ).open()
+                popup.dismiss()
+                Popup(
+                    title="Decryption Successful",
+                    content=Label(
+                        text=f"Saved in:\n{out_dir}",
+                        text_size=(260, None),
+                    ),
+                    size_hint=(0.88, 0.4),
+                ).open()
+            except Exception as dec_err:
+                Popup(
+                    title="Decryption Error",
+                    content=Label(
+                        text=f"{type(dec_err).__name__}: {str(dec_err) or 'Invalid key'}",
+                        text_size=(260, None),
+                    ),
+                    size_hint=(0.88, 0.4),
+                ).open()
 
             decrypt_btn.bind(on_press=do_decrypt)
             layout.add_widget(decrypt_btn)
