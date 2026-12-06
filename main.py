@@ -23,7 +23,7 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-from plyer import filechooser
+from plyer import filechooser, gps
 
 from ijrap_seal import IJRAPForensicSealer
 
@@ -231,6 +231,19 @@ class SecurityScreen(Screen):
 
 class VaultScreen(Screen):
     selected_media_path = StringProperty("")
+    current_gps = (0.0, 0.0)
+
+    def on_enter(self):
+        try:
+            gps.configure(on_location=self._on_gps_location)
+            gps.start(minTime=1000, minDistance=1)
+        except Exception:
+            pass
+
+    def _on_gps_location(self, **kwargs):
+        lat = kwargs.get("lat", 0.0)
+        lon = kwargs.get("lon", 0.0)
+        self.current_gps = (lat, lon)
 
     def pick_media(self):
         try:
@@ -381,11 +394,11 @@ class VaultScreen(Screen):
                 written_report=note,
                 previous_chain_hash=prev_hash,
                 media_buffers=media_payload if media_payload else None,
+                gps_coords=self.current_gps,
                 encryption_passphrase=app.session_secret,
                 enable_opentimestamps=True,
             )
             
-
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
             self.selected_media_path = ""
