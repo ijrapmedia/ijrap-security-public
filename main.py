@@ -382,10 +382,10 @@ class SecurityScreen(Screen):
                     enc_meta.get("kdf_salt_hex")
                     or enc_meta.get("salt_hex")
                     or enc_meta.get("salt")
-                )
-                if not salt_hex:
-                    raise ValueError("KDF salt missing in certificate.")
-                salt = bytes.fromhex(salt_hex)
+                    )
+                    if not salt_hex:
+                        raise ValueError("KDF salt missing in certificate.")
+                    salt = bytes.fromhex(salt_hex)
 
                 iterations = enc_meta.get("kdf_iterations", 480000)
 
