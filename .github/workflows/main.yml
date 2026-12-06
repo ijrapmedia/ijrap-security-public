@@ -37,9 +37,11 @@ jobs:
           pip install buildozer==1.5.0 cython==0.29.36
 
       - name: Compilation de l'APK Android
+        shell: bash
         run: |
-          yes | buildozer android debug
-
+          set -o pipefail
+          yes | buildozer android debug > build.log 2>&1 || (tail -n 80 build.log && exit 1)
+          
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
         with:
