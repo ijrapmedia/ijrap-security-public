@@ -524,6 +524,9 @@ class VaultScreen(Screen):
             self.ids.title_input.text = ""
             self.ids.note_input.text = ""
             self.selected_media_path = ""
+            if self.zero_gallery_temp_file and os.path.exists(self.zero_gallery_temp_file):
+            os.remove(self.zero_gallery_temp_file)
+            self.zero_gallery_temp_file = ""
             self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
             self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
             
