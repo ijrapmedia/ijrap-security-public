@@ -482,39 +482,15 @@ class SecurityScreen(Screen):
             layout.add_widget(decrypt_btn)
             popup.open()
 
-        except Exception as exc:
-            Popup(
-                title="Audit Error",
-                content=Label(text=str(exc), text_size=(260, None)),
-                size_hint=(0.85, 0.35),
-            ).open()
-                         
-    def seal_note(self):
-        app = App.get_running_app()
-        title = self.ids.title_input.text.strip()
-        note = self.ids.note_input.text.strip()
-
-        if not title or not note:
-            Popup(
-                title="Error",
-                content=Label(text="Please fill in both title and report."),
-                size_hint=(0.8, 0.3),
-            ).open()
-            return
-
-        # In duress mode, simulate saving without writing anything to disk
-        if app.duress_mode or app.sealer is None:
-            self.ids.title_input.text = ""
-            self.ids.note_input.text = ""
-            return
-
-        try:
             media_payload = {}
-            if self.selected_media_path and os.path.exists(self.selected_media_path):
-                fname = os.path.basename(self.selected_media_path)
-                with open(self.selected_media_path, "rb") as mf:
-                    raw_media = mf.read()
-                media_payload["attached_evidence"] = (fname, raw_media)
+            for stream_key, fpath in [
+                ("photo", self.photo_path),
+                ("audio", self.audio_path),
+                ("video", self.video_path),
+            ]:
+                if fpath and os.path.exists(fpath):
+                    with open(fpath, "rb") as mf:
+                        media_payload[stream_key] = (os.path.basename(fpath), mf.read())
 
             prev_hash = app.get_last_chain_hash()
             cert = app.sealer.seal_in_memory_bundle(
@@ -526,13 +502,17 @@ class SecurityScreen(Screen):
                 encryption_passphrase=app.session_secret,
                 enable_opentimestamps=True,
             )
-            
-            self.ids.title_input.text = ""
-            self.ids.note_input.text = ""
-            self.selected_media_path = ""
-            if self.zero_gallery_temp_file and os.path.exists(self.zero_gallery_temp_file):
-            os.remove(self.zero_gallery_temp_file)
-            self.zero_gallery_temp_file = ""
+
+            # Destruction immédiate des captures temporaires (Zéro Galerie / Zéro Trace)
+            for temp_p in [self.photo_path, self.audio_path, self.video_path]:
+                if temp_p and ".volatile_capture" in temp_p and os.path.exists(temp_p):
+                    os.remove(temp_p)
+
+            self.photo_path = ""
+            self.audio_path = ""
+            self.video_path = ""
+            self._update_media_status()
+        
             self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
             self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
             
