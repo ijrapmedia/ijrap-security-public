@@ -378,7 +378,7 @@ class VaultScreen(Screen):
                     or enc_meta.get("salt")
                 )
                     if not salt_hex:
-                    raise ValueError("KDF salt missing in certificate.")
+                        raise ValueError("KDF salt missing in certificate.")
                 salt = bytes.fromhex(salt_hex)
 
                 iterations = enc_meta.get("kdf_iterations", 480000)
