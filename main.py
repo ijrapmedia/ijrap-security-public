@@ -278,7 +278,61 @@ class VaultScreen(Screen):
             filename = os.path.basename(self.selected_media_path)
             self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
             self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
+    is_recording_audio = BooleanProperty(False)
+    zero_gallery_temp_file = StringProperty("")
 
+    def _get_secure_ram_cache(self, ext: str) -> str:
+        app = App.get_running_app()
+        ram_dir = os.path.join(app.user_data_dir, ".volatile_capture")
+        os.makedirs(ram_dir, exist_ok=True)
+        return os.path.join(ram_dir, f"capture_{int(time.time())}.{ext}")
+
+    def capture_zero_gallery_photo(self):
+        try:
+            temp_photo = self._get_secure_ram_cache("jpg")
+            self.zero_gallery_temp_file = temp_photo
+            camera.take_picture(filename=temp_photo, on_complete=self._on_photo_captured)
+        except Exception as exc:
+            Popup(
+                title="Camera Error",
+                content=Label(text=str(exc), text_size=(260, None)),
+                size_hint=(0.85, 0.35),
+            ).open()
+
+    def _on_photo_captured(self, filepath):
+        target = filepath if (filepath and os.path.exists(filepath)) else self.zero_gallery_temp_file
+        if target and os.path.exists(target):
+            self.selected_media_path = target
+            self.ids.media_btn.text = "0-GALLERY PHOTO READY (PRIVATE SANDBOX)"
+            self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
+
+    def toggle_zero_gallery_audio(self):
+        try:
+            if not self.is_recording_audio:
+                temp_audio = self._get_secure_ram_cache("3gp")
+                self.zero_gallery_temp_file = temp_audio
+                audio.file_path = temp_audio
+                audio.start()
+                self.is_recording_audio = True
+                self.ids.audio_btn.text = "STOP & LOCK AUDIO"
+                self.ids.audio_btn.background_color = (0.75, 0.18, 0.18, 1)
+            else:
+                audio.stop()
+                self.is_recording_audio = False
+                self.ids.audio_btn.text = "MIC AUDIO (0-GALLERY)"
+                self.ids.audio_btn.background_color = (0.38, 0.22, 0.55, 1)
+                if os.path.exists(self.zero_gallery_temp_file):
+                    self.selected_media_path = self.zero_gallery_temp_file
+                    self.ids.media_btn.text = "0-GALLERY AUDIO READY (PRIVATE SANDBOX)"
+                    self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
+        except Exception as exc:
+            self.is_recording_audio = False
+            Popup(
+                title="Audio Recorder Error",
+                content=Label(text=str(exc), text_size=(260, None)),
+                size_hint=(0.85, 0.35),
+            ).open()
+            
     def inspect_certificate(self, cert_filename: str):
         app = App.get_running_app()
         vault_dir = app.get_vault_dir()
