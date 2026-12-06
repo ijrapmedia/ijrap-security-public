@@ -153,20 +153,28 @@ ScreenManager:
             multiline: True
           BoxLayout:
             orientation: 'horizontal'
-            spacing: '8dp'
+            spacing: '6dp'
             size_hint_y: None
             height: '42dp'
             DarkButton:
                 id: cam_btn
-                text: 'CAMERA (0-GALLERY)'
+                text: 'PHOTO (0-GAL)'
+                font_size: '12sp'
                 background_color: 0.14, 0.35, 0.55, 1
                 on_press: root.capture_zero_gallery_photo()
             DarkButton:
                 id: audio_btn
-                text: 'MIC AUDIO (0-GALLERY)'
+                text: 'AUDIO (0-GAL)'
+                font_size: '12sp'
                 background_color: 0.38, 0.22, 0.55, 1
                 on_press: root.toggle_zero_gallery_audio()
-        DarkButton:
+            DarkButton:
+                id: video_btn
+                text: 'VIDEO (0-GAL)'
+                font_size: '12sp'
+                background_color: 0.55, 0.32, 0.14, 1
+                on_press: root.capture_zero_gallery_video()
+                
             id: media_btn
             text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
             size_hint_y: None
@@ -236,102 +244,100 @@ class SecurityScreen(Screen):
                     size_hint=(0.85, 0.4),
                 ).open()
                    
-        elif candidate_hash == self.DURESS_PIN_HASH:
-            app.duress_mode = True
-            self.clear_pin()
-            self.manager.current = "vault"
-            app.refresh_list()
+    photo_path = StringProperty("")
+    audio_path = StringProperty("")
+    video_path = StringProperty("")
+    is_recording_audio = BooleanProperty(False)
+    temp_audio_file = StringProperty("")
+
+    def _get_secure_ram_cache(self, prefix: str, ext: str) -> str:
+        app = App.get_running_app()
+        ram_dir = os.path.join(app.user_data_dir, ".volatile_capture")
+        os.makedirs(ram_dir, exist_ok=True)
+        return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
+
+    def _update_media_status(self):
+        parts = []
+        if self.photo_path:
+            parts.append("PHOTO")
+        if self.audio_path:
+            parts.append("AUDIO")
+        if self.video_path:
+            parts.append("VIDEO")
+        if parts:
+            self.ids.media_btn.text = f"LOCKED IN RAM: {' + '.join(parts)}"
+            self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
         else:
-            self.ids.pin_hint.text = "INCORRECT PIN"
-            self.clear_pin()
+            self.ids.media_btn.text = "+ ATTACH EXTERNAL FILE (OPTIONAL)"
+            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
 
-
-class VaultScreen(Screen):
-    selected_media_path = StringProperty("")
-    current_gps = (0.0, 0.0)
-
-    def on_enter(self):
+    def capture_zero_gallery_photo(self):
         try:
-            gps.configure(on_location=self._on_gps_location)
-            gps.start(minTime=1000, minDistance=1)
-        except Exception:
-            pass
+            target = self._get_secure_ram_cache("photo", "jpg")
+            self.photo_path = target
+            camera.take_picture(filename=target, on_complete=self._on_photo_done)
+        except Exception as exc:
+            Popup(title="Camera Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
-    def _on_gps_location(self, **kwargs):
-        lat = kwargs.get("lat", 0.0)
-        lon = kwargs.get("lon", 0.0)
-        self.current_gps = (lat, lon)
+    def _on_photo_done(self, filepath):
+        if filepath and os.path.exists(filepath):
+            self.photo_path = filepath
+        if self.photo_path and os.path.exists(self.photo_path):
+            self._update_media_status()
+
+    def capture_zero_gallery_video(self):
+        try:
+            target = self._get_secure_ram_cache("video", "mp4")
+            self.video_path = target
+            camera.take_video(filename=target, on_complete=self._on_video_done)
+        except Exception as exc:
+            Popup(title="Video Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
+
+    def _on_video_done(self, filepath):
+        if filepath and os.path.exists(filepath):
+            self.video_path = filepath
+        if self.video_path and os.path.exists(self.video_path):
+            self._update_media_status()
+
+    def toggle_zero_gallery_audio(self):
+        try:
+            if not self.is_recording_audio:
+                target = self._get_secure_ram_cache("audio", "3gp")
+                self.temp_audio_file = target
+                audio.file_path = target
+                audio.start()
+                self.is_recording_audio = True
+                self.ids.audio_btn.text = "STOP MIC"
+                self.ids.audio_btn.background_color = (0.75, 0.18, 0.18, 1)
+            else:
+                audio.stop()
+                self.is_recording_audio = False
+                self.ids.audio_btn.text = "AUDIO (0-GAL)"
+                self.ids.audio_btn.background_color = (0.38, 0.22, 0.55, 1)
+                if os.path.exists(self.temp_audio_file):
+                    self.audio_path = self.temp_audio_file
+                    self._update_media_status()
+        except Exception as exc:
+            self.is_recording_audio = False
+            Popup(title="Audio Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
     def pick_media(self):
         try:
             filechooser.open_file(on_selection=self.handle_media_selection)
         except Exception as exc:
-            Popup(
-                title="Media Picker Error",
-                content=Label(text=str(exc), text_size=(260, None)),
-                size_hint=(0.85, 0.35),
-            ).open()
+            Popup(title="Picker Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
     def handle_media_selection(self, selection):
         if selection:
-            self.selected_media_path = selection[0]
-            filename = os.path.basename(self.selected_media_path)
-            self.ids.media_btn.text = f"MEDIA ATTACHED: {filename}"
-            self.ids.media_btn.background_color = (0.12, 0.45, 0.65, 1)
-    is_recording_audio = BooleanProperty(False)
-    zero_gallery_temp_file = StringProperty("")
-
-    def _get_secure_ram_cache(self, ext: str) -> str:
-        app = App.get_running_app()
-        ram_dir = os.path.join(app.user_data_dir, ".volatile_capture")
-        os.makedirs(ram_dir, exist_ok=True)
-        return os.path.join(ram_dir, f"capture_{int(time.time())}.{ext}")
-
-    def capture_zero_gallery_photo(self):
-        try:
-            temp_photo = self._get_secure_ram_cache("jpg")
-            self.zero_gallery_temp_file = temp_photo
-            camera.take_picture(filename=temp_photo, on_complete=self._on_photo_captured)
-        except Exception as exc:
-            Popup(
-                title="Camera Error",
-                content=Label(text=str(exc), text_size=(260, None)),
-                size_hint=(0.85, 0.35),
-            ).open()
-
-    def _on_photo_captured(self, filepath):
-        target = filepath if (filepath and os.path.exists(filepath)) else self.zero_gallery_temp_file
-        if target and os.path.exists(target):
-            self.selected_media_path = target
-            self.ids.media_btn.text = "0-GALLERY PHOTO READY (PRIVATE SANDBOX)"
-            self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
-
-    def toggle_zero_gallery_audio(self):
-        try:
-            if not self.is_recording_audio:
-                temp_audio = self._get_secure_ram_cache("3gp")
-                self.zero_gallery_temp_file = temp_audio
-                audio.file_path = temp_audio
-                audio.start()
-                self.is_recording_audio = True
-                self.ids.audio_btn.text = "STOP & LOCK AUDIO"
-                self.ids.audio_btn.background_color = (0.75, 0.18, 0.18, 1)
+            path = selection[0]
+            ext = os.path.splitext(path)[1].lower()
+            if ext in (".mp4", ".mov", ".avi", ".mkv", ".webm"):
+                self.video_path = path
+            elif ext in (".mp3", ".wav", ".3gp", ".m4a", ".ogg", ".aac"):
+                self.audio_path = path
             else:
-                audio.stop()
-                self.is_recording_audio = False
-                self.ids.audio_btn.text = "MIC AUDIO (0-GALLERY)"
-                self.ids.audio_btn.background_color = (0.38, 0.22, 0.55, 1)
-                if os.path.exists(self.zero_gallery_temp_file):
-                    self.selected_media_path = self.zero_gallery_temp_file
-                    self.ids.media_btn.text = "0-GALLERY AUDIO READY (PRIVATE SANDBOX)"
-                    self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
-        except Exception as exc:
-            self.is_recording_audio = False
-            Popup(
-                title="Audio Recorder Error",
-                content=Label(text=str(exc), text_size=(260, None)),
-                size_hint=(0.85, 0.35),
-            ).open()
+                self.photo_path = path
+            self._update_media_status()
             
     def inspect_certificate(self, cert_filename: str):
         app = App.get_running_app()
