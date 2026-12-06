@@ -151,6 +151,21 @@ ScreenManager:
             id: note_input
             hint_text: 'Factual description to encrypt and sign...'
             multiline: True
+          BoxLayout:
+            orientation: 'horizontal'
+            spacing: '8dp'
+            size_hint_y: None
+            height: '42dp'
+            DarkButton:
+                id: cam_btn
+                text: 'CAMERA (0-GALLERY)'
+                background_color: 0.14, 0.35, 0.55, 1
+                on_press: root.capture_zero_gallery_photo()
+            DarkButton:
+                id: audio_btn
+                text: 'MIC AUDIO (0-GALLERY)'
+                background_color: 0.38, 0.22, 0.55, 1
+                on_press: root.toggle_zero_gallery_audio()
         DarkButton:
             id: media_btn
             text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
