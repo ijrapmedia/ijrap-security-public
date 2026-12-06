@@ -481,6 +481,19 @@ class SecurityScreen(Screen):
             decrypt_btn.bind(on_press=do_decrypt)
             layout.add_widget(decrypt_btn)
             popup.open()
+        def seal_note(self):
+        app = App.get_running_app()
+        if app.duress_mode:
+            Popup(title="Sandbox Locked", content=Label(text="Read-only mode active."), size_hint=(0.8, 0.3)).open()
+            return
+
+        title = self.ids.title_input.text.strip()
+        note = self.ids.note_input.text.strip()
+        if not title or not note:
+            Popup(title="Missing Fields", content=Label(text="Enter title and description."), size_hint=(0.8, 0.3)).open()
+            return
+
+        try:
 
             media_payload = {}
             for stream_key, fpath in [
