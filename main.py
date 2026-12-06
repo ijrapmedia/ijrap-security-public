@@ -9,6 +9,8 @@ import os
 import base64
 import io
 import tarfile
+import time
+import zipfile
 from kivy.uix.boxlayout import BoxLayout
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
@@ -23,7 +25,7 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-from plyer import filechooser, gps
+from plyer import audio, camera, filechooser, gps
 
 from ijrap_seal import IJRAPForensicSealer
 
