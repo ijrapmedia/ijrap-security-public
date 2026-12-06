@@ -300,8 +300,8 @@ class VaultScreen(Screen):
 
             def do_decrypt(instance):
                 try:
-                enc_meta = data.get("encryption", {})
-                salt_hex = (
+                    enc_meta = data.get("encryption", {})
+                    salt_hex = (
                     enc_meta.get("kdf_salt_hex")
                     or enc_meta.get("salt_hex")
                     or enc_meta.get("salt")
