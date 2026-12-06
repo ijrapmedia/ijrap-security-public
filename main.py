@@ -168,13 +168,13 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.38, 0.22, 0.55, 1
                 on_press: root.toggle_zero_gallery_audio()
-            DarkButton:
-                id: video_btn
-                text: 'VIDEO (0-GAL)'
-                font_size: '12sp'
-                background_color: 0.55, 0.32, 0.14, 1
-                on_press: root.capture_zero_gallery_video()
-                
+        DarkButton:
+            id: video_btn
+            text: 'VIDEO (0-GAL)'
+            font_size: '12sp'
+            background_color: 0.55, 0.32, 0.14, 1
+            on_press: root.capture_zero_gallery_video()
+        DarkButton:
             id: media_btn
             text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
             size_hint_y: None
@@ -420,7 +420,7 @@ class SecurityScreen(Screen):
                     os.makedirs(out_dir, exist_ok=True)
 
                 with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
-                    tar.extractall(path=out_dir)
+                    tar.extractall(path=out_dir)        
 
                 ots_src = cert_path.replace(".json", ".ijrap.ots")
                 if os.path.exists(ots_src):
