@@ -4,10 +4,10 @@ title = IJRAP Security Public
 package.name = ijrappublic
 package.domain = org.ijraplabs
 source.dir = .
-source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots
+source.include_exts = py,png,jpg,kv,json,txt,csv,enc,ots,mp4,mp3,3gp,wav
 version = 1.0.1
 
-requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer,pyjnius
 p4a.branch = release-2024.01.21
 
 orientation = portrait
