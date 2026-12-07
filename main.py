@@ -579,6 +579,18 @@ class IJRAPSecurityApp(App):
 
     def build(self):
         self.title = "IJRAP Security Public"
+        try:
+            from android.permissions import request_permissions, Permission
+            request_permissions([
+                Permission.CAMERA,
+                Permission.RECORD_AUDIO,
+                Permission.ACCESS_FINE_LOCATION,
+                Permission.ACCESS_COARSE_LOCATION,
+                Permission.READ_EXTERNAL_STORAGE,
+                Permission.WRITE_EXTERNAL_STORAGE,
+            ])
+        except Exception:
+            pass
         return Builder.load_string(KV_UI)
 
     def get_vault_dir(self) -> str:
