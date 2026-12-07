@@ -265,8 +265,18 @@ class VaultScreen(Screen):
 
     def _get_secure_ram_cache(self, prefix: str, ext: str) -> str:
         app = App.get_running_app()
-        ram_dir = os.path.join(app.user_data_dir, ".volatile_capture")
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass("org.kivy.android.PythonActivity")
+            ext_root = PythonActivity.mActivity.getExternalFilesDir(None).getAbsolutePath()
+            ram_dir = os.path.join(ext_root, ".volatile_capture")
+        except Exception:
+            ram_dir = os.path.join(app.user_data_dir, ".volatile_capture")
         os.makedirs(ram_dir, exist_ok=True)
+        nomedia = os.path.join(ram_dir, ".nomedia")
+        if not os.path.exists(nomedia):
+            with open(nomedia, "w") as nm:
+                nm.write("")
         return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
 
     def _update_media_status(self):
@@ -422,18 +432,19 @@ class VaultScreen(Screen):
                     tar_bytes = cipher.decrypt(ef.read())
 
                 folder_name = cert_filename.replace(".json", "")
-                android_dl = "/storage/emulated/0/Download/IJRAP_Decrypted"
                 try:
-                    if os.path.exists("/storage/emulated/0"):
-                        base_dl = android_dl
-                    else:
-                        base_dl = os.path.join(os.path.expanduser("~"), "Downloads", "IJRAP_Decrypted")
-                    out_dir = os.path.join(base_dl, folder_name)
-                    os.makedirs(out_dir, exist_ok=True)
-                except PermissionError:
-                    base_dl = os.path.join(app.user_data_dir, "IJRAP_Decrypted")
-                    out_dir = os.path.join(base_dl, folder_name)
-                    os.makedirs(out_dir, exist_ok=True)
+                    from jnius import autoclass
+                    PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                    ext_root = PythonActivity.mActivity.getExternalFilesDir(None).getAbsolutePath()
+                    work_root = os.path.join(ext_root, "IJRAP_Decrypted")
+                except Exception:
+                    work_root = os.path.join(app.user_data_dir, "IJRAP_Decrypted")
+                out_dir = os.path.join(work_root, folder_name)
+                os.makedirs(out_dir, exist_ok=True)
+                if os.path.exists("/storage/emulated/0/Download"):
+                    base_dl = "/storage/emulated/0/Download"
+                else:
+                    base_dl = work_root
 
                 with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
                     tar.extractall(path=out_dir)        
