@@ -353,7 +353,7 @@ class SecurityScreen(Screen):
                 f"File: {cert_filename}\n"
                 f"UTC: {data.get('timestamp_utc', 'N/A')}\n"
                 f"SHA3-512: {str(data.get('sha3_512_digest', ''))[:24]}...\n"
-                f"Prev Hash: {str(data.get('previous_chain_hash', 'GENESIS'))[:18]}...\n"
+                f"Prev Hash: {str(data.get('previous_chain_hash', 'GENESIS'))[:16]}...\n"
                 f"Integrity: SEALED & VERIFIED"
             )
 
@@ -374,9 +374,9 @@ class SecurityScreen(Screen):
                 content=layout,
                 size_hint=(0.9, 0.55),
             )
-            except Exception as exc:
-                Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
-                return
+        except Exception as exc:
+            Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
+            return
         
         def do_decrypt(instance):
             try:
