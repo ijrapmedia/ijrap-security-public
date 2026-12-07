@@ -151,7 +151,7 @@ ScreenManager:
             id: note_input
             hint_text: 'Factual description to encrypt and sign...'
             multiline: True
-          BoxLayout:
+        BoxLayout:
             orientation: 'horizontal'
             spacing: '6dp'
             size_hint_y: None
@@ -160,7 +160,7 @@ ScreenManager:
                 id: cam_btn
                 text: 'PHOTO (0-GAL)'
                 font_size: '12sp'
-                background_color: 0.14, 0.35, 0.55, 1
+                background_color: 0.14, 0.42, 0.55, 1
                 on_press: root.capture_zero_gallery_photo()
             DarkButton:
                 id: audio_btn
@@ -168,12 +168,12 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.38, 0.22, 0.55, 1
                 on_press: root.toggle_zero_gallery_audio()
-        DarkButton:
-            id: video_btn
-            text: 'VIDEO (0-GAL)'
-            font_size: '12sp'
-            background_color: 0.55, 0.32, 0.14, 1
-            on_press: root.capture_zero_gallery_video()
+            DarkButton:
+                id: video_btn
+                text: 'VIDEO (0-GAL)'
+                font_size: '12sp'
+                background_color: 0.55, 0.32, 0.14, 1
+                on_press: root.capture_zero_gallery_video()
         DarkButton:
             id: media_btn
             text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
