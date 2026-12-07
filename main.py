@@ -242,8 +242,8 @@ class SecurityScreen(Screen):
                     title="Init Error",
                     content=Label(text=str(exc), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
-                ).open()
-                   
+        ).open()
+class VaultScreen(Screen):
     photo_path = StringProperty("")
     audio_path = StringProperty("")
     video_path = StringProperty("")
