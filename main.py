@@ -650,4 +650,29 @@ class IJRAPSecurityApp(App):
 
 
 if __name__ == "__main__":
-    IJRAPSecurityApp().run()
+    try:
+        IJRAPSecurityApp().run()
+    except Exception as e:
+        import traceback
+        from kivy.app import App
+        from kivy.uix.scrollview import ScrollView
+        from kivy.uix.label import Label
+
+        err_msg = traceback.format_exc()
+
+        class CrashReportApp(App):
+            def build(self):
+                sv = ScrollView()
+                lbl = Label(
+                    text=err_msg,
+                    size_hint_y=None,
+                    text_size=(340, None),
+                    halign="left",
+                    valign="top",
+                )
+                lbl.bind(texture_size=lbl.setter("size"))
+                sv.add_widget(lbl)
+                return sv
+
+        CrashReportApp().run()
+        
