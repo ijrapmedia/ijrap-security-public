@@ -376,19 +376,19 @@ class SecurityScreen(Screen):
             )
 
             def do_decrypt(instance):
-                try:
-                    enc_meta = data.get("encryption", {})
-                    salt_hex = (
+            try:
+                enc_meta = data.get("encryption", {})
+                salt_hex = (
                     enc_meta.get("kdf_salt_hex")
                     or enc_meta.get("salt_hex")
                     or enc_meta.get("salt")
-                    )
-                    if not salt_hex:
-                        raise ValueError("KDF salt missing in certificate.")
-                    salt = bytes.fromhex(salt_hex)
+                )
+                if not salt_hex:
+                    raise ValueError("KDF salt missing")
+                salt = bytes.fromhex(salt_hex)
 
                 iterations = enc_meta.get("kdf_iterations", 480000)
-
+                
                 kdf = PBKDF2HMAC(
                     algorithm=hashes.SHA256(),
                     length=32,
