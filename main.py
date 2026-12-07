@@ -249,6 +249,19 @@ class VaultScreen(Screen):
     video_path = StringProperty("")
     is_recording_audio = BooleanProperty(False)
     temp_audio_file = StringProperty("")
+    current_gps = StringProperty("GPS: Pending")
+
+    def on_enter(self):
+        try:
+            gps.configure(on_location=self._on_gps_location)
+            gps.start(minTime=2000, minDistance=1)
+        except Exception:
+            self.current_gps = "GPS: Unavailable"
+
+    def _on_gps_location(self, **kwargs):
+        lat = kwargs.get("lat", 0.0)
+        lon = kwargs.get("lon", 0.0)
+        self.current_gps = f"{lat:.6f}, {lon:.6f}"
 
     def _get_secure_ram_cache(self, prefix: str, ext: str) -> str:
         app = App.get_running_app()
@@ -579,6 +592,14 @@ class IJRAPSecurityApp(App):
 
     def build(self):
         self.title = "IJRAP Security Public"
+        try:
+            from jnius import autoclass
+            StrictMode = autoclass("android.os.StrictMode")
+            VmPolicyBuilder = autoclass("android.os.StrictMode$VmPolicy$Builder")
+            StrictMode.setVmPolicy(VmPolicyBuilder().build())
+        except Exception:
+            pass
+            
         try:
             from android.permissions import request_permissions, Permission
             request_permissions([
