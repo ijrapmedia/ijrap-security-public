@@ -374,7 +374,10 @@ class SecurityScreen(Screen):
                 content=layout,
                 size_hint=(0.9, 0.55),
             )
-
+            except Exception as exc:
+                Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
+                return
+        
         def do_decrypt(instance):
             try:
                 enc_meta = data.get("encryption", {})
