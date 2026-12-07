@@ -484,7 +484,7 @@ class SecurityScreen(Screen):
             decrypt_btn.bind(on_press=do_decrypt)
             layout.add_widget(decrypt_btn)
             popup.open()
-        def seal_note(self):
+    def seal_note(self):
         app = App.get_running_app()
         if app.duress_mode:
             Popup(title="Sandbox Locked", content=Label(text="Read-only mode active."), size_hint=(0.8, 0.3)).open()
