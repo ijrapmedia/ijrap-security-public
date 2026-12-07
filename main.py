@@ -375,7 +375,7 @@ class SecurityScreen(Screen):
                 size_hint=(0.9, 0.55),
             )
 
-            def do_decrypt(instance):
+        def do_decrypt(instance):
             try:
                 enc_meta = data.get("encryption", {})
                 salt_hex = (
