@@ -86,7 +86,8 @@ This repository includes a lightweight Kivy mobile application (`main.py`) featu
 - **Interactive Certificate Audit:** Tap any sealed `.json` record inside the sandbox list to inspect its UTC timestamp, SHA3-512 digest, and chain hash.
 - **One-Tap Panic Wipe:** Immediate deletion of the local encrypted Ed25519 private key from the app sandbox.
 - **Automated APK Pipeline:** Configured via `buildozer.spec` and GitHub Actions (`.github/workflows/main.yml`).
-- **Android APK Download:** Download the pre-built test APK from the [v1.0.1-beta Release page](https://github.com).
+- **Android APK Download:** Download the pre-built test APK from the [v1.0.1-beta Release page](https://github.com) *(use PIN `1234` to unlock the standard vault, or `9999` for decoy mode)*.
+
   
 To run the mobile UI locally on a desktop for testing:
 
