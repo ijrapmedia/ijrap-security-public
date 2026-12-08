@@ -1,2 +1,2 @@
 kivy==2.3.0
-cryptography==38.0.4
+cryptography==39.0.1
