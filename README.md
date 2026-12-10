@@ -1,7 +1,7 @@
 # IJRAP Security: Multi-Stream Forensic Truth-Preservation Core
 
 **Founding Author & Sovereign Copyright Holder:** ADZE Kossivi Edem (IJRAP LABS / IJRAP Media)  
-**Academic Reference:** Zenodo: https://zenodo.org/record/23139273 | **ORCID:** https://orcid.org/0009-0009-0018-6734  
+**Academic Reference:** Zenodo: https://zenodo.org/record/23139273 | **ORCID:** https://orcid.org/0009-0009-0018-6734 | MediarXiv: https://doi.org/10.33767/osf.io/4m5c6_v2   
 **Status:** Open-Source Public Reference Implementation (GNU AGPLv3 — Schema `3.0-sandbox-memory-core`)
 
 ---
@@ -112,8 +112,6 @@ This functional MVP (v1.0.1) is open for **academic co-production, institutional
 - **NIST Post-Quantum Standardization:** Integrating NIST-standardized PQ signature schemes (ML-DSA / SLH-DSA) alongside Ed25519 and Lamport-SHA3-512.
 
 ## License & Contact
-
-License & Commercial Licensing
 
 • Open-Source Public Edition (IJRAP Security Public): Released freely under the GNU Affero General Public License v3.0 (GNU AGPLv3) for independent journalists, researchers, and public-interest use. Under AGPLv3, any modification or private/network deployment requires full disclosure of the modified source code under the same license.
 
