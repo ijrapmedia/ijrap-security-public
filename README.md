@@ -113,5 +113,10 @@ This functional MVP (v1.0.1) is open for **academic co-production, institutional
 
 ## License & Contact
 
-- **License:** Released under the **GNU AGPLv3** open-source license (an enterprise tier is also available for institutional clients).
-- **Contact:** `ijraplabs@proton.me` | `imoadze1@gmail.com`
+License & Commercial Licensing
+
+• Open-Source Public Edition (IJRAP Security Public): Released freely under the GNU Affero General Public License v3.0 (GNU AGPLv3) for independent journalists, researchers, and public-interest use. Under AGPLv3, any modification or private/network deployment requires full disclosure of the modified source code under the same license.
+
+• Institutional & Commercial Enterprise License: NGOs, universities, corporations, or government institutions wishing to customize, integrate, or deploy IJRAP Security internally on private servers without AGPLv3 source-disclosure obligations—and in strict compliance with international human rights and data-protection standards—must obtain a dedicated commercial license agreement from IJRAP LABS / ADZE Kossivi Edem.
+
+• Contact for Licensing & Audits: ijraplabs@proton.me | imoadze1@gmail.com
