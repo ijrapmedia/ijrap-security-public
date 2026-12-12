@@ -244,7 +244,25 @@ class SecurityScreen(Screen):
                     title="Init Error",
                     content=Label(text=str(exc), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
-        ).open()
+                ).open()
+        elif candidate_hash == self.DURESS_PIN_HASH:
+            try:
+                app.duress_mode = True
+                app.init_sealer(self.entered_pin)
+                self.clear_pin()
+                self.manager.current = "vault"
+                app.refresh_list()
+            except Exception as exc:
+                self.clear_pin()
+                Popup(
+                    title="Init Error",
+                    content=Label(text=str(exc), text_size=(260, None)),
+                    size_hint=(0.85, 0.4),
+                ).open()
+        else:
+            self.clear_pin()
+            self.ids.pin_hint.text = "Invalid PIN"
+
 class VaultScreen(Screen):
     photo_path = StringProperty("")
     audio_path = StringProperty("")
@@ -279,6 +297,7 @@ class VaultScreen(Screen):
         if not os.path.exists(nomedia):
             with open(nomedia, "w") as nm:
                 nm.write("")
+                
    def _update_media_status(self):
         parts = []
         if self.photo_path:
@@ -294,9 +313,6 @@ class VaultScreen(Screen):
             self.ids.media_status.text = "0-GAL READY (NO MEDIA)"
             self.ids.media_status.color = (0.65, 0.70, 0.78, 1)
             
-            self.ids.media_btn.text = "+ ATTACH EXTERNAL FILE (OPTIONAL)"
-            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
-
     def capture_zero_gallery_photo(self):
         try:
             target = self._get_secure_ram_cache("photo", "jpg")
@@ -434,10 +450,7 @@ class VaultScreen(Screen):
                 os.makedirs(out_dir, exist_ok=True)
                 if os.path.exists("/storage/emulated/0/Download"):
                     base_dl = "/storage/emulated/0/Download"
-                else:
-                    base_dl = work_root
-
-                with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
+                base_dl = work_root
                     tar.extractall(path=out_dir)        
 
                 ots_src = cert_path.replace(".json", ".ijrap.ots")
