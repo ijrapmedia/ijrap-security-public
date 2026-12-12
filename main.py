@@ -545,11 +545,11 @@ class VaultScreen(Screen):
             digest_preview = str(cert.get("sha3_512_digest", ""))[:18]
 
             Popup(
-                title="Sealed & Encrypted in RAM",
+                title="Sealed in Private Vault",
                 content=Label(
                     text=(
-                        f"UTC: {ts_utc}Z\n"
-                        f"SHA3-512: {digest_preview}...\n"
+                        f"UTC (device): {ts_utc}Z\n"
+                        f"Manifest SHA-256: {digest_preview}...\n"
                         f"OTS: {os.path.basename(str(ots_status))}"
                     ),
                     halign="center",
@@ -564,7 +564,7 @@ class VaultScreen(Screen):
             ).open()
 
     def trigger_panic_wipe(self):
-        """Immediately wipes the local Ed25519 private key and locks the app."""
+        """Unlinks the local software Ed25519 key and locks the UI."""
         app = App.get_running_app()
         if app.sealer:
             app.sealer.panic_wipe()
@@ -573,10 +573,9 @@ class VaultScreen(Screen):
         self.manager.current = "login"
         Popup(
             title="Security Alert",
-            content=Label(text="Private key wiped from sandbox."),
+            content=Label(text="Local signing key unlinked."),
             size_hint=(0.8, 0.3),
         ).open()
-
 
 class IJRAPSecurityApp(App):
     duress_mode = BooleanProperty(False)
@@ -586,35 +585,29 @@ class IJRAPSecurityApp(App):
     def build(self):
         self.title = "IJRAP Security Public"
         try:
-            from jnius import autoclass
-            StrictMode = autoclass("android.os.StrictMode")
-            VmPolicyBuilder = autoclass("android.os.StrictMode$VmPolicy$Builder")
-            StrictMode.setVmPolicy(VmPolicyBuilder().build())
-        except Exception:
-            pass
-            
-        try:
-            from android.permissions import request_permissions, Permission
-            request_permissions([
-                Permission.CAMERA,
-                Permission.RECORD_AUDIO,
-                Permission.ACCESS_FINE_LOCATION,
-                Permission.ACCESS_COARSE_LOCATION,
-                Permission.READ_EXTERNAL_STORAGE,
-                Permission.WRITE_EXTERNAL_STORAGE,
-            ])
+            from android.permissions import Permission, request_permissions
+
+            request_permissions(
+                [
+                    Permission.CAMERA,
+                    Permission.RECORD_AUDIO,
+                    Permission.ACCESS_FINE_LOCATION,
+                    Permission.ACCESS_COARSE_LOCATION,
+                ]
+            )
         except Exception:
             pass
         return Builder.load_string(KV_UI)
 
     def get_vault_dir(self) -> str:
-        """Uses strictly the internal directory permitted by the mobile Sandbox."""
+        """Uses the app-private data directory."""
         vault = os.path.join(self.user_data_dir, "ijrap_vault")
         os.makedirs(vault, exist_ok=True)
         return vault
 
     def init_sealer(self, pin: str):
-        self.session_secret = f"IJRAP_MASTER_{pin}"
+        # Prototype-only derivation; replace with user secret + AndroidKeyStore before field use.
+        self.session_secret = f"IJRAP_DEMO_{pin}"
         self.sealer = IJRAPForensicSealer(
             investigator_id="investigator_default",
             vault_dir=self.get_vault_dir(),
@@ -623,15 +616,18 @@ class IJRAPSecurityApp(App):
 
     def get_last_chain_hash(self) -> str:
         vault = self.get_vault_dir()
-        files = sorted([f for f in os.listdir(vault) if f.endswith(".json")])
+        files = sorted(
+            f for f in os.listdir(vault) if f.startswith("IJRAP_") and f.endswith(".json")
+        )
         if not files:
-            return "0" * 128
-        try:
-            with open(os.path.join(vault, files[-1]), "r", encoding="utf-8") as f:
-                last_data = json.load(f)
-                return last_data.get("sha3_512_digest", "0" * 128)
-        except Exception:
-            return "0" * 128
+            return "0" * 64
+        latest_path = os.path.join(vault, files[-1])
+        with open(latest_path, "r", encoding="utf-8") as f:
+            last_data = json.load(f)
+        digest = last_data.get("manifest_sha256")
+        if not digest:
+            raise ValueError(f"Broken chain head in {files[-1]}")
+        return digest
 
     def refresh_list(self):
         screen = self.root.get_screen("vault")
@@ -639,15 +635,23 @@ class IJRAPSecurityApp(App):
         box.clear_widgets()
 
         if self.duress_mode:
-            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
+            box.add_widget(
+                Label(text="No sealed records found.", size_hint_y=None, height="30dp")
+            )
             return
 
         files = sorted(
-            [f for f in os.listdir(self.get_vault_dir()) if f.endswith(".json")],
+            (
+                f
+                for f in os.listdir(self.get_vault_dir())
+                if f.startswith("IJRAP_") and f.endswith(".json")
+            ),
             reverse=True,
         )
         if not files:
-            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
+            box.add_widget(
+                Label(text="No sealed records found.", size_hint_y=None, height="30dp")
+            )
             return
 
         for fname in files:
@@ -659,20 +663,22 @@ class IJRAPSecurityApp(App):
                 background_color=(0.14, 0.17, 0.22, 1),
                 color=(0.20, 0.78, 0.55, 1),
             )
+
             def _open_cert(instance, f=fname):
                 try:
                     screen.inspect_certificate(f)
                 except Exception as err:
                     Popup(
                         title="Audit Call Error",
-                        content=Label(text=f"{type(err).__name__}: {err}", text_size=(260, None)),
+                        content=Label(
+                            text=f"{type(err).__name__}: {err}",
+                            text_size=(260, None),
+                        ),
                         size_hint=(0.88, 0.4),
                     ).open()
 
             btn.bind(on_release=_open_cert)
             box.add_widget(btn)
-            
-
 
 if __name__ == "__main__":
     try:
