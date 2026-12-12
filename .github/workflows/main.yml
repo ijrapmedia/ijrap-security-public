@@ -1,51 +1,79 @@
-name: IJRAP-Security-Public-v1.0.3-armeabi-v7
+name: IJRAP-Security-Public-Build
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-android:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Récupération du code source
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Configuration de Python 3.10
+      - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      - name: Configuration de Java 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Installation de Rust (requis pour cryptography)
+      - name: Install Rust (required for cryptography)
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Installation des dépendances système Android
+      - name: Install Android system dependencies
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake libstdc++6:i386 zlib1g:i386 libncurses5:i386
 
-      - name: Installation de Buildozer et Cython compatibles
+      - name: Install Buildozer and Cython
         run: |
           pip install --upgrade "pip<24.1" "setuptools<70.0" wheel
           pip install buildozer==1.5.0 cython==0.29.36
+
       - name: Check Python syntax
-        run: python3 -m py_compile main.py
-    
-      - name: Compilation de l'APK Android
+        run: python3 -m compileall -q -x '(^\./(\.git|\.buildozer|bin)/)' .
+
+      - name: Build Android APK (release if secrets are set, otherwise debug)
         shell: bash
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          P4A_RELEASE_KEYSTORE_PASSWD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          P4A_RELEASE_KEYALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          P4A_RELEASE_KEYALIAS_PASSWD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          buildozer android debug
-                  
-      - name: Sauvegarde de l'APK
+          if [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$P4A_RELEASE_KEYSTORE_PASSWD" ] && [ -n "$P4A_RELEASE_KEYALIAS" ] && [ -n "$P4A_RELEASE_KEYALIAS_PASSWD" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            export P4A_RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
+            buildozer android release
+          else
+            echo "Release secrets missing: building temporary debug APK."
+            buildozer android debug
+          fi
+
+      - name: Generate checksums and build provenance
+        run: |
+          sha256sum bin/*.apk > bin/SHA256SUMS.txt
+          printf 'commit=%s\nref=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_RUN_ID" > bin/BUILD_PROVENANCE.txt
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: IJRAP-Security-Public-v1.0.3-armeabi-v7a
-          path: bin/*.apk
-          
+          name: IJRAP-Security-Public-v1.0.3
+          path: |
+            bin/*.apk
+            bin/SHA256SUMS.txt
+            bin/BUILD_PROVENANCE.txt
+            
