@@ -268,7 +268,7 @@ class IJRAPForensicSealer:
             "timestamp_utc": device_time_utc,
             "monotonic_ns": monotonic_ns,
             "previous_chain_hash": previous_chain_hash,
-            "manifest": manifest,
+            "manifest": manifest,.
             "manifest_sha256": manifest_sha256,
             "ed25519_manifest_signature_hex": manifest_sig,
             "monolithic_block_file": block_filename,
