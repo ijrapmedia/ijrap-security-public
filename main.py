@@ -174,12 +174,7 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.55, 0.32, 0.14, 1
                 on_press: root.capture_zero_gallery_video()
-        DarkButton:
-            id: media_btn
-            text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
-            size_hint_y: None
-            height: '42dp'
-            on_press: root.pick_media()
+
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
