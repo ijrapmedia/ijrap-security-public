@@ -9,6 +9,7 @@ source.exclude_dirs = tests,bin,.git,.buildozer,.github,samples,docs
 version = 1.0.3
 
 requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,pyjnius
+p4a.branch = release-2024.01.21
 android.archs = armeabi-v7a
 
 orientation = portrait
@@ -18,7 +19,6 @@ android.permissions = INTERNET,CAMERA,RECORD_AUDIO,ACCESS_FINE_LOCATION,ACCESS_C
 android.api = 33
 android.minapi = 21
 android.ndk = 25b
-android.archs = armeabi-v7a, arm64-v8a
 android.allow_backup = False
 android.accept_sdk_license = True
 
