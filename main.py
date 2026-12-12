@@ -438,7 +438,7 @@ class VaultScreen(Screen):
                     iterations=iterations,
                     backend=default_backend(),
                 )
-
+                
                 key = base64.urlsafe_b64encode(
                     kdf.derive(app.session_secret.encode("utf-8"))
                 )
@@ -458,7 +458,7 @@ class VaultScreen(Screen):
                 out_dir = os.path.join(work_root, folder_name)
                 os.makedirs(out_dir, exist_ok=True)
                 base_dl = work_root
-                    tar.extractall(path=out_dir)        
+                tar.extractall(path=out_dir)        
 
                 ots_src = cert_path.replace(".json", ".ijrap.ots")
                 if os.path.exists(ots_src):
