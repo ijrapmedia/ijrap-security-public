@@ -25,7 +25,7 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-from plyer import audio, camera, filechooser, gps
+from plyer import audio, camera, gps
 
 from ijrap_seal import IJRAPForensicSealer
 
@@ -174,12 +174,14 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.55, 0.32, 0.14, 1
                 on_press: root.capture_zero_gallery_video()
-        DarkButton:
-            id: media_btn
-            text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
+       Label:
+            id: media_status
+            text: '0-GAL READY (NO MEDIA)'
+            bold: True
+            color: 0.65, 0.70, 0.78, 1
             size_hint_y: None
-            height: '42dp'
-            on_press: root.pick_media()
+            height: '30dp'
+            
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
@@ -277,9 +279,7 @@ class VaultScreen(Screen):
         if not os.path.exists(nomedia):
             with open(nomedia, "w") as nm:
                 nm.write("")
-        return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
-
-    def _update_media_status(self):
+   def _update_media_status(self):
         parts = []
         if self.photo_path:
             parts.append("PHOTO")
@@ -288,9 +288,12 @@ class VaultScreen(Screen):
         if self.video_path:
             parts.append("VIDEO")
         if parts:
-            self.ids.media_btn.text = f"LOCKED IN RAM: {' + '.join(parts)}"
-            self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
+            self.ids.media_status.text = f"0-GAL CAPTURED: {' + '.join(parts)}"
+            self.ids.media_status.color = (0.20, 0.78, 0.55, 1)
         else:
+            self.ids.media_status.text = "0-GAL READY (NO MEDIA)"
+            self.ids.media_status.color = (0.65, 0.70, 0.78, 1)
+            
             self.ids.media_btn.text = "+ ATTACH EXTERNAL FILE (OPTIONAL)"
             self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
 
