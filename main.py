@@ -659,8 +659,19 @@ class IJRAPSecurityApp(App):
                 background_color=(0.14, 0.17, 0.22, 1),
                 color=(0.20, 0.78, 0.55, 1),
             )
-            btn.bind(on_press=lambda instance, f=fname: screen.inspect_certificate(f))
+            def _open_cert(instance, f=fname):
+                try:
+                    screen.inspect_certificate(f)
+                except Exception as err:
+                    Popup(
+                        title="Audit Call Error",
+                        content=Label(text=f"{type(err).__name__}: {err}", text_size=(260, None)),
+                        size_hint=(0.88, 0.4),
+                    ).open()
+
+            btn.bind(on_release=_open_cert)
             box.add_widget(btn)
+            
 
 
 if __name__ == "__main__":
