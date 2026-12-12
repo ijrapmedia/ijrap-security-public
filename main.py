@@ -542,7 +542,7 @@ class VaultScreen(Screen):
 
             ots_status = cert.get("opentimestamps_proof") or cert.get("ots_proof_path") or "Offline / Local SHA3-512"
             ts_utc = str(cert.get("timestamp_utc", ""))[:19]
-            digest_preview = str(cert.get("sha3_512_digest", ""))[:18]
+            digest_preview = str(cert.get("manifest_sha256", ""))[:24]
 
             Popup(
                 title="Sealed in Private Vault",
