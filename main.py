@@ -296,8 +296,7 @@ class VaultScreen(Screen):
         nomedia = os.path.join(ram_dir, ".nomedia")
         if not os.path.exists(nomedia):
             with open(nomedia, "w") as nm:
-                nm.write("")
-                
+                nm.write("")            
    def _update_media_status(self):
         parts = []
         if self.photo_path:
@@ -316,30 +315,39 @@ class VaultScreen(Screen):
     def capture_zero_gallery_photo(self):
         try:
             target = self._get_secure_ram_cache("photo", "jpg")
-            self.photo_path = target
-            camera.take_picture(filename=target, on_complete=self._on_photo_done)
+            self.photo_path = ""
+            camera.take_picture(
+                filename=target,
+                on_complete=lambda fp, fallback=target: self._on_photo_done(fp or fallback),
+            )
         except Exception as exc:
             Popup(title="Camera Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
     def _on_photo_done(self, filepath):
-        if filepath and os.path.exists(filepath):
+        if filepath and os.path.exists(filepath) and os.path.getsize(filepath) > 0:
             self.photo_path = filepath
-        if self.photo_path and os.path.exists(self.photo_path):
-            self._update_media_status()
+        else:
+            self.photo_path = ""
+        self._update_media_status()
 
     def capture_zero_gallery_video(self):
         try:
             target = self._get_secure_ram_cache("video", "mp4")
-            self.video_path = target
-            camera.take_video(filename=target, on_complete=self._on_video_done)
+            self.video_path = ""
+            camera.take_video(
+                filename=target,
+                on_complete=lambda fp, fallback=target: self._on_video_done(fp or fallback),
+            )
         except Exception as exc:
             Popup(title="Video Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
     def _on_video_done(self, filepath):
-        if filepath and os.path.exists(filepath):
+        if filepath and os.path.exists(filepath) and os.path.getsize(filepath) > 0:
             self.video_path = filepath
-        if self.video_path and os.path.exists(self.video_path):
-            self._update_media_status()
+        else:
+            self.video_path = ""
+        self._update_media_status()
+        
 
     def toggle_zero_gallery_audio(self):
         try:
@@ -448,8 +456,6 @@ class VaultScreen(Screen):
                     work_root = os.path.join(app.user_data_dir, "IJRAP_Decrypted")
                 out_dir = os.path.join(work_root, folder_name)
                 os.makedirs(out_dir, exist_ok=True)
-                if os.path.exists("/storage/emulated/0/Download"):
-                    base_dl = "/storage/emulated/0/Download"
                 base_dl = work_root
                     tar.extractall(path=out_dir)        
 
@@ -619,13 +625,10 @@ class IJRAPSecurityApp(App):
                 Permission.RECORD_AUDIO,
                 Permission.ACCESS_FINE_LOCATION,
                 Permission.ACCESS_COARSE_LOCATION,
-                Permission.READ_EXTERNAL_STORAGE,
-                Permission.WRITE_EXTERNAL_STORAGE,
             ])
         except Exception:
             pass
-        return Builder.load_string(KV_UI)
-
+            
     def get_vault_dir(self) -> str:
         """Uses strictly the internal directory permitted by the mobile Sandbox."""
         vault = os.path.join(self.user_data_dir, "ijrap_vault")
