@@ -8,8 +8,8 @@ source.include_exts = py,png,jpg,kv
 source.exclude_dirs = tests,bin,.git,.buildozer,.github,samples,docs
 version = 1.0.3
 
-requirements = python3,kivy==2.3.0,openssl,cffi,cryptography==38.0.4,pyjnius==1.6.1
-p4a.branch = release-2024.01.21
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,pyjnius
+android.archs = armeabi-v7a
 
 orientation = portrait
 fullscreen = 0
