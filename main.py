@@ -629,7 +629,7 @@ class IJRAPSecurityApp(App):
             ])
         except Exception:
             pass
-        return Builder.load_string(KV)
+        return Builder.load_string(KV_UI)
 
     def get_vault_dir(self) -> str:
         """Uses strictly the internal directory permitted by the mobile Sandbox."""
