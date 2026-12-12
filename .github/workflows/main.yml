@@ -1,4 +1,4 @@
-name: Build IJRAP Android APK
+name: IJRAP-Security-Public-v1.0.3-armeabi-v7
 
 on:
   workflow_dispatch:
