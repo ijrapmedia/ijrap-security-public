@@ -25,7 +25,7 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-from plyer import audio, camera, gps
+from plyer import audio, camera, filechooser, gps
 
 from ijrap_seal import IJRAPForensicSealer
 
@@ -174,14 +174,12 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.55, 0.32, 0.14, 1
                 on_press: root.capture_zero_gallery_video()
-       Label:
-            id: media_status
-            text: '0-GAL READY (NO MEDIA)'
-            bold: True
-            color: 0.65, 0.70, 0.78, 1
+        DarkButton:
+            id: media_btn
+            text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
             size_hint_y: None
-            height: '30dp'
-            
+            height: '42dp'
+            on_press: root.pick_media()
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
@@ -244,25 +242,7 @@ class SecurityScreen(Screen):
                     title="Init Error",
                     content=Label(text=str(exc), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
-                ).open()
-        elif candidate_hash == self.DURESS_PIN_HASH:
-            try:
-                app.duress_mode = True
-                app.init_sealer(self.entered_pin)
-                self.clear_pin()
-                self.manager.current = "vault"
-                app.refresh_list()
-            except Exception as exc:
-                self.clear_pin()
-                Popup(
-                    title="Init Error",
-                    content=Label(text=str(exc), text_size=(260, None)),
-                    size_hint=(0.85, 0.4),
-                ).open()
-        else:
-            self.clear_pin()
-            self.ids.pin_hint.text = "Invalid PIN"
-
+        ).open()
 class VaultScreen(Screen):
     photo_path = StringProperty("")
     audio_path = StringProperty("")
@@ -296,7 +276,7 @@ class VaultScreen(Screen):
         nomedia = os.path.join(ram_dir, ".nomedia")
         if not os.path.exists(nomedia):
             with open(nomedia, "w") as nm:
-                nm.write("")           
+                nm.write("")
         return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
 
     def _update_media_status(self):
@@ -308,48 +288,39 @@ class VaultScreen(Screen):
         if self.video_path:
             parts.append("VIDEO")
         if parts:
-            self.ids.media_status.text = f"0-GAL CAPTURED: {' + '.join(parts)}"
-            self.ids.media_status.color = (0.20, 0.78, 0.55, 1)
+            self.ids.media_btn.text = f"LOCKED IN RAM: {' + '.join(parts)}"
+            self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
         else:
-            self.ids.media_status.text = "0-GAL READY (NO MEDIA)"
-            self.ids.media_status.color = (0.65, 0.70, 0.78, 1)
-            
+            self.ids.media_btn.text = "+ ATTACH EXTERNAL FILE (OPTIONAL)"
+            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
+
     def capture_zero_gallery_photo(self):
         try:
             target = self._get_secure_ram_cache("photo", "jpg")
-            self.photo_path = ""
-            camera.take_picture(
-                filename=target,
-                on_complete=lambda fp, fallback=target: self._on_photo_done(fp or fallback),
-            )
+            self.photo_path = target
+            camera.take_picture(filename=target, on_complete=self._on_photo_done)
         except Exception as exc:
             Popup(title="Camera Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
     def _on_photo_done(self, filepath):
-        if filepath and os.path.exists(filepath) and os.path.getsize(filepath) > 0:
+        if filepath and os.path.exists(filepath):
             self.photo_path = filepath
-        else:
-            self.photo_path = ""
-        self._update_media_status()
+        if self.photo_path and os.path.exists(self.photo_path):
+            self._update_media_status()
 
     def capture_zero_gallery_video(self):
         try:
             target = self._get_secure_ram_cache("video", "mp4")
-            self.video_path = ""
-            camera.take_video(
-                filename=target,
-                on_complete=lambda fp, fallback=target: self._on_video_done(fp or fallback),
-            )
+            self.video_path = target
+            camera.take_video(filename=target, on_complete=self._on_video_done)
         except Exception as exc:
             Popup(title="Video Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
 
     def _on_video_done(self, filepath):
-        if filepath and os.path.exists(filepath) and os.path.getsize(filepath) > 0:
+        if filepath and os.path.exists(filepath):
             self.video_path = filepath
-        else:
-            self.video_path = ""
-        self._update_media_status()
-        
+        if self.video_path and os.path.exists(self.video_path):
+            self._update_media_status()
 
     def toggle_zero_gallery_audio(self):
         try:
@@ -378,6 +349,18 @@ class VaultScreen(Screen):
             filechooser.open_file(on_selection=self.handle_media_selection)
         except Exception as exc:
             Popup(title="Picker Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
+
+    def handle_media_selection(self, selection):
+        if selection:
+            path = selection[0]
+            ext = os.path.splitext(path)[1].lower()
+            if ext in (".mp4", ".mov", ".avi", ".mkv", ".webm"):
+                self.video_path = path
+            elif ext in (".mp3", ".wav", ".3gp", ".m4a", ".ogg", ".aac"):
+                self.audio_path = path
+            else:
+                self.photo_path = path
+            self._update_media_status()
             
     def inspect_certificate(self, cert_filename: str):
         app = App.get_running_app()
@@ -387,7 +370,7 @@ class VaultScreen(Screen):
 
         try:
             with open(cert_path, "r", encoding="utf-8") as f:
-                 data = json.load(f)
+                data = json.load(f)
 
             info = (
                 f"File: {cert_filename}\n"
@@ -396,8 +379,10 @@ class VaultScreen(Screen):
                 f"Prev Hash: {str(data.get('previous_chain_hash', 'GENESIS'))[:16]}...\n"
                 f"Integrity: SEALED & VERIFIED"
             )
+
             layout = BoxLayout(orientation="vertical", spacing="10dp", padding="10dp")
             layout.add_widget(Label(text=info, text_size=(270, None)))
+
             decrypt_btn = Button(
                 text="DECRYPT & EXPORT TO DOWNLOADS",
                 size_hint_y=None,
@@ -412,7 +397,6 @@ class VaultScreen(Screen):
                 content=layout,
                 size_hint=(0.9, 0.55),
             )
-            
         except Exception as exc:
             Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
             return
@@ -438,7 +422,7 @@ class VaultScreen(Screen):
                     iterations=iterations,
                     backend=default_backend(),
                 )
-                
+
                 key = base64.urlsafe_b64encode(
                     kdf.derive(app.session_secret.encode("utf-8"))
                 )
@@ -457,8 +441,13 @@ class VaultScreen(Screen):
                     work_root = os.path.join(app.user_data_dir, "IJRAP_Decrypted")
                 out_dir = os.path.join(work_root, folder_name)
                 os.makedirs(out_dir, exist_ok=True)
-                base_dl = work_root
-                tar.extractall(path=out_dir)        
+                if os.path.exists("/storage/emulated/0/Download"):
+                    base_dl = "/storage/emulated/0/Download"
+                else:
+                    base_dl = work_root
+
+                with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:*") as tar:
+                    tar.extractall(path=out_dir)        
 
                 ots_src = cert_path.replace(".json", ".ijrap.ots")
                 if os.path.exists(ots_src):
@@ -543,174 +532,4 @@ class VaultScreen(Screen):
                     with open(fpath, "rb") as mf:
                         media_payload[stream_key] = (os.path.basename(fpath), mf.read())
 
-            prev_hash = app.get_last_chain_hash()
-            cert = app.sealer.seal_in_memory_bundle(
-                title=title,
-                written_report=note,
-                previous_chain_hash=prev_hash,
-                media_buffers=media_payload if media_payload else None,
-                gps_coords=self.current_gps,
-                encryption_passphrase=app.session_secret,
-                enable_opentimestamps=True,
-            )
-
-            # Destruction immédiate des captures temporaires (Zéro Galerie / Zéro Trace)
-            for temp_p in [self.photo_path, self.audio_path, self.video_path]:
-                if temp_p and ".volatile_capture" in temp_p and os.path.exists(temp_p):
-                    os.remove(temp_p)
-
-            self.photo_path = ""
-            self.audio_path = ""
-            self.video_path = ""
-            self._update_media_status()
-            
-            app.refresh_list()
-
-            ots_status = cert.get("opentimestamps_proof") or cert.get("ots_proof_path") or "Offline / Local SHA3-512"
-            ts_utc = str(cert.get("timestamp_utc", ""))[:19]
-            digest_preview = str(cert.get("sha3_512_digest", ""))[:18]
-
-            Popup(
-                title="Sealed & Encrypted in RAM",
-                content=Label(
-                    text=(
-                        f"UTC: {ts_utc}Z\n"
-                        f"SHA3-512: {digest_preview}...\n"
-                        f"OTS: {os.path.basename(str(ots_status))}"
-                    ),
-                    halign="center",
-                ),
-                size_hint=(0.88, 0.38),
-            ).open()
-        except Exception as err:
-            Popup(
-                title="Diagnostic Error",
-                content=Label(text=str(err), text_size=(260, None)),
-                size_hint=(0.88, 0.45),
-            ).open()
-
-    def trigger_panic_wipe(self):
-        """Immediately wipes the local Ed25519 private key and locks the app."""
-        app = App.get_running_app()
-        if app.sealer:
-            app.sealer.panic_wipe()
-            app.sealer = None
-            app.session_secret = ""
-        self.manager.current = "login"
-        Popup(
-            title="Security Alert",
-            content=Label(text="Private key wiped from sandbox."),
-            size_hint=(0.8, 0.3),
-        ).open()
-
-
-class IJRAPSecurityApp(App):
-    duress_mode = BooleanProperty(False)
-    sealer = None
-    session_secret = ""
-
-    def build(self):
-        self.title = "IJRAP Security Public"
-        try:
-            from jnius import autoclass
-            StrictMode = autoclass("android.os.StrictMode")
-            VmPolicyBuilder = autoclass("android.os.StrictMode$VmPolicy$Builder")
-            StrictMode.setVmPolicy(VmPolicyBuilder().build())
-        except Exception:
-            pass
-            
-        try:
-            from android.permissions import request_permissions, Permission
-            request_permissions([
-                Permission.CAMERA,
-                Permission.RECORD_AUDIO,
-                Permission.ACCESS_FINE_LOCATION,
-                Permission.ACCESS_COARSE_LOCATION,
-            ])
-        except Exception:
-            pass
-        return Builder.load_string(KV_UI)
-
-    def get_vault_dir(self) -> str:
-        """Uses strictly the internal directory permitted by the mobile Sandbox."""
-        vault = os.path.join(self.user_data_dir, "ijrap_vault")
-        os.makedirs(vault, exist_ok=True)
-        return vault
-
-    def init_sealer(self, pin: str):
-        self.session_secret = f"IJRAP_MASTER_{pin}"
-        self.sealer = IJRAPForensicSealer(
-            investigator_id="investigator_default",
-            vault_dir=self.get_vault_dir(),
-            key_passphrase=self.session_secret,
-        )
-
-    def get_last_chain_hash(self) -> str:
-        vault = self.get_vault_dir()
-        files = sorted([f for f in os.listdir(vault) if f.endswith(".json")])
-        if not files:
-            return "0" * 128
-        try:
-            with open(os.path.join(vault, files[-1]), "r", encoding="utf-8") as f:
-                last_data = json.load(f)
-                return last_data.get("sha3_512_digest", "0" * 128)
-        except Exception:
-            return "0" * 128
-
-    def refresh_list(self):
-        screen = self.root.get_screen("vault")
-        box = screen.ids.cert_list_box
-        box.clear_widgets()
-
-        if self.duress_mode:
-            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
-            return
-
-        files = sorted(
-            [f for f in os.listdir(self.get_vault_dir()) if f.endswith(".json")],
-            reverse=True,
-        )
-        if not files:
-            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
-            return
-
-        for fname in files:
-            btn = Button(
-                text=f"LOCKED: {fname}",
-                size_hint_y=None,
-                height="40dp",
-                background_normal="",
-                background_color=(0.14, 0.17, 0.22, 1),
-                color=(0.20, 0.78, 0.55, 1),
-            )
-            btn.bind(on_press=lambda instance, f=fname: screen.inspect_certificate(f))
-            box.add_widget(btn)
-
-
-if __name__ == "__main__":
-    try:
-        IJRAPSecurityApp().run()
-    except Exception as e:
-        import traceback
-        from kivy.app import App
-        from kivy.uix.scrollview import ScrollView
-        from kivy.uix.label import Label
-
-        err_msg = traceback.format_exc()
-
-        class CrashReportApp(App):
-            def build(self):
-                sv = ScrollView()
-                lbl = Label(
-                    text=err_msg,
-                    size_hint_y=None,
-                    text_size=(340, None),
-                    halign="left",
-                    valign="top",
-                )
-                lbl.bind(texture_size=lbl.setter("size"))
-                sv.add_widget(lbl)
-                return sv
-
-        CrashReportApp().run()
-        
+            prev_hash = app.get_last_chain_hash(
