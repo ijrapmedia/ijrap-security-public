@@ -275,20 +275,8 @@ class VaultScreen(Screen):
         return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
 
     def _update_media_status(self):
-        parts = []
-        if self.photo_path:
-            parts.append("PHOTO")
-        if self.audio_path:
-            parts.append("AUDIO")
-        if self.video_path:
-            parts.append("VIDEO")
-        if parts:
-            self.ids.media_btn.text = f"LOCKED IN RAM: {' + '.join(parts)}"
-            self.ids.media_btn.background_color = (0.08, 0.55, 0.35, 1)
-        else:
-            self.ids.media_btn.text = "+ ATTACH EXTERNAL FILE (OPTIONAL)"
-            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
-
+         pass
+        
     def capture_zero_gallery_photo(self):
         try:
             target = self._get_secure_ram_cache("photo", "jpg")
