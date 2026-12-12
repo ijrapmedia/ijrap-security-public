@@ -296,9 +296,10 @@ class VaultScreen(Screen):
         nomedia = os.path.join(ram_dir, ".nomedia")
         if not os.path.exists(nomedia):
             with open(nomedia, "w") as nm:
-                nm.write("")  
-                
-   def _update_media_status(self):
+                nm.write("")           
+        return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
+
+    def _update_media_status(self):
         parts = []
         if self.photo_path:
             parts.append("PHOTO")
