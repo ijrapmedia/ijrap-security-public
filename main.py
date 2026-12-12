@@ -174,7 +174,12 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.55, 0.32, 0.14, 1
                 on_press: root.capture_zero_gallery_video()
-
+        DarkButton:
+            id: media_btn
+            text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
+            size_hint_y: None
+            height: '42dp'
+            on_press: root.pick_media()
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
@@ -528,3 +533,178 @@ class VaultScreen(Screen):
                         media_payload[stream_key] = (os.path.basename(fpath), mf.read())
 
             prev_hash = app.get_last_chain_hash(
+            cert = app.sealer.seal_in_memory_bundle(
+                title=title,
+                written_report=note,
+                previous_chain_hash=prev_hash,
+                media_buffers=media_payload if media_payload else None,
+                gps_coords=self.current_gps,
+                encryption_passphrase=app.session_secret,
+                enable_opentimestamps=True,
+            )
+
+            # Destruction immédiate des captures temporaires (Zéro Galerie / Zéro Trace)
+            for temp_p in [self.photo_path, self.audio_path, self.video_path]:
+                if temp_p and ".volatile_capture" in temp_p and os.path.exists(temp_p):
+                    os.remove(temp_p)
+
+            self.photo_path = ""
+            self.audio_path = ""
+            self.video_path = ""
+            self._update_media_status()
+        
+            self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
+            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
+            
+            app.refresh_list()
+
+            ots_status = cert.get("opentimestamps_proof") or cert.get("ots_proof_path") or "Offline / Local SHA3-512"
+            ts_utc = str(cert.get("timestamp_utc", ""))[:19]
+            digest_preview = str(cert.get("sha3_512_digest", ""))[:18]
+
+            Popup(
+                title="Sealed & Encrypted in RAM",
+                content=Label(
+                    text=(
+                        f"UTC: {ts_utc}Z\n"
+                        f"SHA3-512: {digest_preview}...\n"
+                        f"OTS: {os.path.basename(str(ots_status))}"
+                    ),
+                    halign="center",
+                ),
+                size_hint=(0.88, 0.38),
+            ).open()
+        except Exception as err:
+            Popup(
+                title="Diagnostic Error",
+                content=Label(text=str(err), text_size=(260, None)),
+                size_hint=(0.88, 0.45),
+            ).open()
+
+    def trigger_panic_wipe(self):
+        """Immediately wipes the local Ed25519 private key and locks the app."""
+        app = App.get_running_app()
+        if app.sealer:
+            app.sealer.panic_wipe()
+            app.sealer = None
+            app.session_secret = ""
+        self.manager.current = "login"
+        Popup(
+            title="Security Alert",
+            content=Label(text="Private key wiped from sandbox."),
+            size_hint=(0.8, 0.3),
+        ).open()
+
+
+class IJRAPSecurityApp(App):
+    duress_mode = BooleanProperty(False)
+    sealer = None
+    session_secret = ""
+
+    def build(self):
+        self.title = "IJRAP Security Public"
+        try:
+            from jnius import autoclass
+            StrictMode = autoclass("android.os.StrictMode")
+            VmPolicyBuilder = autoclass("android.os.StrictMode$VmPolicy$Builder")
+            StrictMode.setVmPolicy(VmPolicyBuilder().build())
+        except Exception:
+            pass
+            
+        try:
+            from android.permissions import request_permissions, Permission
+            request_permissions([
+                Permission.CAMERA,
+                Permission.RECORD_AUDIO,
+                Permission.ACCESS_FINE_LOCATION,
+                Permission.ACCESS_COARSE_LOCATION,
+                Permission.READ_EXTERNAL_STORAGE,
+                Permission.WRITE_EXTERNAL_STORAGE,
+            ])
+        except Exception:
+            pass
+        return Builder.load_string(KV_UI)
+
+    def get_vault_dir(self) -> str:
+        """Uses strictly the internal directory permitted by the mobile Sandbox."""
+        vault = os.path.join(self.user_data_dir, "ijrap_vault")
+        os.makedirs(vault, exist_ok=True)
+        return vault
+
+    def init_sealer(self, pin: str):
+        self.session_secret = f"IJRAP_MASTER_{pin}"
+        self.sealer = IJRAPForensicSealer(
+            investigator_id="investigator_default",
+            vault_dir=self.get_vault_dir(),
+            key_passphrase=self.session_secret,
+        )
+
+    def get_last_chain_hash(self) -> str:
+        vault = self.get_vault_dir()
+        files = sorted([f for f in os.listdir(vault) if f.endswith(".json")])
+        if not files:
+            return "0" * 128
+        try:
+            with open(os.path.join(vault, files[-1]), "r", encoding="utf-8") as f:
+                last_data = json.load(f)
+                return last_data.get("sha3_512_digest", "0" * 128)
+        except Exception:
+            return "0" * 128
+
+    def refresh_list(self):
+        screen = self.root.get_screen("vault")
+        box = screen.ids.cert_list_box
+        box.clear_widgets()
+
+        if self.duress_mode:
+            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
+            return
+
+        files = sorted(
+            [f for f in os.listdir(self.get_vault_dir()) if f.endswith(".json")],
+            reverse=True,
+        )
+        if not files:
+            box.add_widget(Label(text="No sealed records found.", size_hint_y=None, height="30dp"))
+            return
+
+        for fname in files:
+            btn = Button(
+                text=f"LOCKED: {fname}",
+                size_hint_y=None,
+                height="40dp",
+                background_normal="",
+                background_color=(0.14, 0.17, 0.22, 1),
+                color=(0.20, 0.78, 0.55, 1),
+            )
+            btn.bind(on_press=lambda instance, f=fname: screen.inspect_certificate(f))
+            box.add_widget(btn)
+
+
+if __name__ == "__main__":
+    try:
+        IJRAPSecurityApp().run()
+    except Exception as e:
+        import traceback
+        from kivy.app import App
+        from kivy.uix.scrollview import ScrollView
+        from kivy.uix.label import Label
+
+        err_msg = traceback.format_exc()
+
+        class CrashReportApp(App):
+            def build(self):
+                sv = ScrollView()
+                lbl = Label(
+                    text=err_msg,
+                    size_hint_y=None,
+                    text_size=(340, None),
+                    halign="left",
+                    valign="top",
+                )
+                lbl.bind(texture_size=lbl.setter("size"))
+                sv.add_widget(lbl)
+                return sv
+
+        CrashReportApp().run()
+        
