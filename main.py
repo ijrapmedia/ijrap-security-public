@@ -629,7 +629,8 @@ class IJRAPSecurityApp(App):
             ])
         except Exception:
             pass
-            
+        return Builder.load_string(KV)
+
     def get_vault_dir(self) -> str:
         """Uses strictly the internal directory permitted by the mobile Sandbox."""
         vault = os.path.join(self.user_data_dir, "ijrap_vault")
