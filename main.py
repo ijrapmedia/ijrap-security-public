@@ -174,12 +174,7 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.55, 0.32, 0.14, 1
                 on_press: root.capture_zero_gallery_video()
-        DarkButton:
-            id: media_btn
-            text: '+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)'
-            size_hint_y: None
-            height: '42dp'
-            on_press: root.pick_media()
+        
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
@@ -532,7 +527,7 @@ class VaultScreen(Screen):
                     with open(fpath, "rb") as mf:
                         media_payload[stream_key] = (os.path.basename(fpath), mf.read())
 
-            prev_hash = app.get_last_chain_hash(
+            prev_hash = app.get_last_chain_hash()
             cert = app.sealer.seal_in_memory_bundle(
                 title=title,
                 written_report=note,
@@ -552,9 +547,6 @@ class VaultScreen(Screen):
             self.audio_path = ""
             self.video_path = ""
             self._update_media_status()
-        
-            self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
-            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
             
             app.refresh_list()
 
