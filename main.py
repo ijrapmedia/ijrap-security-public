@@ -352,18 +352,6 @@ class VaultScreen(Screen):
             filechooser.open_file(on_selection=self.handle_media_selection)
         except Exception as exc:
             Popup(title="Picker Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
-
-    def handle_media_selection(self, selection):
-        if selection:
-            path = selection[0]
-            ext = os.path.splitext(path)[1].lower()
-            if ext in (".mp4", ".mov", ".avi", ".mkv", ".webm"):
-                self.video_path = path
-            elif ext in (".mp3", ".wav", ".3gp", ".m4a", ".ogg", ".aac"):
-                self.audio_path = path
-            else:
-                self.photo_path = path
-            self._update_media_status()
             
     def inspect_certificate(self, cert_filename: str):
         app = App.get_running_app()
@@ -555,9 +543,6 @@ class VaultScreen(Screen):
             self.audio_path = ""
             self.video_path = ""
             self._update_media_status()
-        
-            self.ids.media_btn.text = "+ ATTACH MEDIA (PHOTO / AUDIO / VIDEO)"
-            self.ids.media_btn.background_color = (0.16, 0.20, 0.27, 1)
             
             app.refresh_list()
 
