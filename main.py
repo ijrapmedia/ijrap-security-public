@@ -28,6 +28,7 @@ from kivy.uix.button import Button
 from plyer import audio, camera, filechooser, gps
 
 from ijrap_seal import IJRAPForensicSealer
+from field_signals import FieldFrictionTracker
 
 Window.clearcolor = (0.07, 0.08, 0.10, 1)
 
@@ -239,6 +240,7 @@ class SecurityScreen(Screen):
                     size_hint=(0.85, 0.4),
         ).open()
 class VaultScreen(Screen):
+    friction = FieldFrictionTracker()
     photo_path = StringProperty("")
     audio_path = StringProperty("")
     video_path = StringProperty("")
@@ -518,6 +520,10 @@ class VaultScreen(Screen):
                         media_payload[stream_key] = (os.path.basename(fpath), mf.read())
 
             prev_hash = app.get_last_chain_hash()
+            note = self.friction.consume_for_report(
+                note,
+                "device_location_api" if "," in str(self.current_gps) else "unavailable",
+            )
             cert = app.sealer.seal_in_memory_bundle(
                 title=title,
                 written_report=note,
