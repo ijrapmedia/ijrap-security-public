@@ -44,6 +44,6 @@ jobs:
       - name: Sauvegarde de l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: IJRAP-Security-Public-APK
+          name: IJRAP-Security-Public-v1.0.3-armeabi-v7a
           path: bin/*.apk
           
