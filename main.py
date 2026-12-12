@@ -396,23 +396,23 @@ class VaultScreen(Screen):
                 f"Prev Hash: {str(data.get('previous_chain_hash', 'GENESIS'))[:16]}...\n"
                 f"Integrity: SEALED & VERIFIED"
             )
-
             layout = BoxLayout(orientation="vertical", spacing="10dp", padding="10dp")
             layout.add_widget(Label(text=info, text_size=(270, None)))
             decrypt_btn = Button(
-            text="DECRYPT & EXPORT TO DOWNLOADS",
-            size_hint_y=None,
-            height="44dp",
-            background_normal="",
-            background_color=(0.08, 0.55, 0.35, 1),
-            bold=True,
+                text="DECRYPT & EXPORT TO DOWNLOADS",
+                size_hint_y=None,
+                height="44dp",
+                background_normal="",
+                background_color=(0.08, 0.55, 0.35, 1),
+                bold=True,
             )
 
             popup = Popup(
-            title="Forensic Certificate Audit",
-            content=layout,
-            size_hint=(0.9, 0.55),
+                title="Forensic Certificate Audit",
+                content=layout,
+                size_hint=(0.9, 0.55),
             )
+            
         except Exception as exc:
             Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
             return
