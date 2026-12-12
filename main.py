@@ -263,16 +263,18 @@ class VaultScreen(Screen):
         try:
             from jnius import autoclass
             PythonActivity = autoclass("org.kivy.android.PythonActivity")
-            ext_root = PythonActivity.mActivity.getExternalFilesDir(None).getAbsolutePath()
-            ram_dir = os.path.join(ext_root, ".volatile_capture")
+            cache_dir = PythonActivity.mActivity.getExternalCacheDir()
+            base_dir = cache_dir.getAbsolutePath() if cache_dir else app.user_data_dir
         except Exception:
-            ram_dir = os.path.join(app.user_data_dir, ".volatile_capture")
+            base_dir = app.user_data_dir
+
+        ram_dir = os.path.join(base_dir, "volatile_capture")
         os.makedirs(ram_dir, exist_ok=True)
         nomedia = os.path.join(ram_dir, ".nomedia")
         if not os.path.exists(nomedia):
-            with open(nomedia, "w") as nm:
+            with open(nomedia, "w", encoding="utf-8") as nm:
                 nm.write("")
-        return os.path.join(ram_dir, f"{prefix}_{int(time.time())}.{ext}")
+        return os.path.join(ram_dir, f"{prefix}_{int(time.time() * 1000)}.{ext}")
 
     def _update_media_status(self):
          pass
