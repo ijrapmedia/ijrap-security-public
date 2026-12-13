@@ -601,6 +601,10 @@ class IJRAPSecurityApp(App):
             vault_dir=self.get_vault_dir(),
             key_passphrase=self.session_secret,
         )
+        threading.Thread(
+            target=self.sealer.flush_pending_opentimestamps,
+            daemon=True,
+        ).start()
 
     def get_last_chain_hash(self) -> str:
         vault = self.get_vault_dir()
