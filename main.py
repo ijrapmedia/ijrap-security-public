@@ -81,14 +81,14 @@ ScreenManager:
             color: 0.65, 0.70, 0.78, 1
             size_hint_y: 0.08
         Spinner:
-                id: role_spinner
-                text: 'PUBLIC_WITNESS'
-                values: ['PUBLIC_WITNESS', 'JOURNALIST', 'RESEARCHER', 'WHISTLEBLOWER']
-                size_hint_y: 0.07
-                background_normal: ''
-                background_color: 0.14, 0.22, 0.30, 1
-                color: 0.95, 0.96, 0.98, 1
-                bold: True
+            id: role_spinner
+            text: 'PUBLIC_WITNESS'
+            values: ['PUBLIC_WITNESS', 'JOURNALIST', 'RESEARCHER', 'WHISTLEBLOWER']
+            size_hint_y: 0.07
+            background_normal: ''
+            background_color: 0.14, 0.22, 0.30, 1
+            color: 0.95, 0.96, 0.98, 1
+            bold: True
             TextInput:
                 id: actor_code_input
                 hint_text: 'Code Presse / Mission (vide si Citoyen / Lanceur alerte)'
