@@ -547,7 +547,7 @@ class VaultScreen(Screen):
                     size_hint=(0.88, 0.4),
                 ).open()
                     
-         def do_share_encrypted(instance):
+     def do_share_encrypted(instance):
             try:
                 from jnius import autoclass
                 PythonActivity = autoclass("org.kivy.android.PythonActivity")
