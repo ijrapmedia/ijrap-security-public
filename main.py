@@ -417,7 +417,7 @@ class VaultScreen(Screen):
 
             btn_row = BoxLayout(orientation="horizontal", spacing="8dp", size_hint_y=None, height="44dp")
 
-        decrypt_btn = Button(
+            decrypt_btn = Button(
             text="AUDIT & DECRYPT",
             font_size="12sp",
             background_normal="",
