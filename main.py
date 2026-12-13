@@ -546,9 +546,47 @@ class VaultScreen(Screen):
                     size_hint=(0.88, 0.4),
                 ).open()
                     
-            decrypt_btn.bind(on_press=do_decrypt)
-            layout.add_widget(decrypt_btn)
-            popup.open()
+    def do_share_encrypted(instance):
+            try:
+                from jnius import autoclass
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                Intent = autoclass("android.content.Intent")
+                Uri = autoclass("android.net.Uri")
+                File = autoclass("java.io.File")
+                ArrayList = autoclass("java.util.ArrayList")
+
+                ext_cache = PythonActivity.mActivity.getExternalCacheDir()
+                share_dir = os.path.join(ext_cache.getAbsolutePath() if ext_cache else app.user_data_dir, "encrypted_exports")
+                os.makedirs(share_dir, exist_ok=True)
+
+                uris = ArrayList()
+                for src_path in [enc_path, cert_path, cert_path.replace(".json", ".ijrap.ots")]:
+                    if os.path.exists(src_path):
+                        dst_path = os.path.join(share_dir, os.path.basename(src_path))
+                        with open(src_path, "rb") as f_in, open(dst_path, "wb") as f_out:
+                            f_out.write(f_in.read())
+                        uris.add(Uri.fromFile(File(dst_path)))
+
+                with allow_file_uri_exposure():
+                    send_intent = Intent(Intent.ACTION_SEND_MULTIPLE)
+                    send_intent.setType("application/octet-stream")
+                    send_intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                    chooser = Intent.createChooser(send_intent, "Share Encrypted IJRAP Evidence")
+                    PythonActivity.mActivity.startActivity(chooser)
+            except Exception as share_err:
+                Popup(
+                    title="Share Error",
+                    content=Label(text=str(share_err), text_size=(260, None)),
+                    size_hint=(0.85, 0.4),
+                ).open()
+
+        decrypt_btn.bind(on_press=do_decrypt)
+        share_btn.bind(on_press=do_share_encrypted)
+        btn_row.add_widget(decrypt_btn)
+        btn_row.add_widget(share_btn)
+        layout.add_widget(btn_row)
+        popup.open()
+
     def seal_note(self):
         app = App.get_running_app()
         if app.duress_mode:
