@@ -52,4 +52,36 @@ def test_field_signals_and_integrity_telemetry():
     assert "platform: non_android" in enriched_note
     assert "integrity_warnings: none" in enriched_note
     assert tracker.aborted_captures == 0
+
+def test_offline_opentimestamps_queue(monkeypatch):
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        sealer = IJRAPForensicSealer(
+            investigator_id="TEST-LOME-02",
+            vault_dir=tmp_dir,
+            key_passphrase="TestKeyPassword123!",
+        )
+
+        # 1. Simule une coupure réseau sur le terrain
+        monkeypatch.setattr(sealer, "anchor_to_opentimestamps", lambda digest, bid: None)
+
+        cert = sealer.seal_in_memory_bundle(
+            title="Offline Field Capture",
+            written_report="Capture sans réseau.",
+            previous_chain_hash="0" * 128,
+            encryption_passphrase="TestVaultPassword123!",
+            enable_opentimestamps=True,
+        )
+        assert cert["opentimestamps_proof"] == "pending_offline"
+        assert os.path.exists(sealer.pending_ots_path)
+
+        # 2. Simule le retour du réseau et la synchronisation automatique
+        fake_ots_file = os.path.join(tmp_dir, f"{cert['bundle_id']}.ijrap.ots")
+        with open(fake_ots_file, "wb") as f:
+            f.write(b"fake_ots_receipt")
+
+        monkeypatch.setattr(sealer, "anchor_to_opentimestamps", lambda digest, bid: fake_ots_file)
+        synced = sealer.flush_pending_opentimestamps()
+
+        assert cert["bundle_id"] in synced
+        assert sealer._load_pending_ots() == []
         
