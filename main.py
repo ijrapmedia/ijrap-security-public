@@ -547,7 +547,7 @@ class VaultScreen(Screen):
                     size_hint=(0.88, 0.4),
                 ).open()
                     
-     def do_share_encrypted(instance):
+    def do_share_encrypted(instance):
             try:
                 from jnius import autoclass
                 PythonActivity = autoclass("org.kivy.android.PythonActivity")
@@ -557,7 +557,7 @@ class VaultScreen(Screen):
                 ArrayList = autoclass("java.util.ArrayList")
 
                 ext_cache = PythonActivity.mActivity.getExternalCacheDir()
-                share_dir = os.path.join(ext_cache.getAbsolutePath() if ext_cache else app.user_data_dir, "encrypted_exports")
+                share_dir = os.path.join(ext_cache.getAbsolutePath() if ext_cache else app.user_data_dir, "shared_evidence")
                 os.makedirs(share_dir, exist_ok=True)
 
                 uris = ArrayList()
@@ -580,7 +580,7 @@ class VaultScreen(Screen):
                     content=Label(text=str(share_err), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
                 ).open()
-                
+
         decrypt_btn.bind(on_press=do_decrypt)
         share_btn.bind(on_press=do_share_encrypted)
         btn_row.add_widget(decrypt_btn)
