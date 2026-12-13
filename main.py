@@ -91,7 +91,7 @@ ScreenManager:
             bold: True
         TextInput:
             id: actor_code_input
-            hint_text: 'Code Presse / Mission (vide si Citoyen / Lanceur alerte)'
+            hint_text: 'Press / Mission Code (leave blank if Citizen / Whistleblower)'
             multiline: False
             size_hint_y: 0.08
             background_color: 0.12, 0.15, 0.20, 1
