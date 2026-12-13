@@ -582,11 +582,11 @@ class VaultScreen(Screen):
                 ).open()                                                                                                           
                 
     decrypt_btn.bind(on_press=do_decrypt)
-        share_btn.bind(on_press=do_share_encrypted)
-        btn_row.add_widget(decrypt_btn)
-        btn_row.add_widget(share_btn)
-        layout.add_widget(btn_row)
-        popup.open()
+    share_btn.bind(on_press=do_share_encrypted)
+    btn_row.add_widget(decrypt_btn)
+    btn_row.add_widget(share_btn)
+    layout.add_widget(btn_row)
+    popup.open()
 
     def seal_note(self):
         app = App.get_running_app()
