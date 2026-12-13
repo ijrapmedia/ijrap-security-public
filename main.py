@@ -297,12 +297,17 @@ class VaultScreen(Screen):
 
     def _get_secure_ram_cache(self, prefix: str, ext: str) -> str:
         app = App.get_running_app()
+        base_dir = None
         try:
             from jnius import autoclass
             PythonActivity = autoclass("org.kivy.android.PythonActivity")
-            cache_dir = PythonActivity.mActivity.getExternalCacheDir()
-            base_dir = cache_dir.getAbsolutePath() if cache_dir else app.user_data_dir
+            ext_cache = PythonActivity.mActivity.getExternalCacheDir()
+            if ext_cache is not None:
+                base_dir = ext_cache.getAbsolutePath()
         except Exception:
+            base_dir = None
+
+        if not base_dir:
             base_dir = app.user_data_dir
 
         ram_dir = os.path.join(base_dir, "volatile_capture")
@@ -311,7 +316,8 @@ class VaultScreen(Screen):
         if not os.path.exists(nomedia):
             with open(nomedia, "w", encoding="utf-8") as nm:
                 nm.write("")
-        return os.path.join(ram_dir, f"{prefix}_{int(time.time() * 1000)}.{ext}")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        return os.path.join(ram_dir, f"{prefix}_{ts}.{ext}")
 
     def _update_media_status(self):
         if self.photo_path and os.path.exists(self.photo_path):
