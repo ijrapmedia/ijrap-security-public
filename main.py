@@ -13,10 +13,15 @@ import threading
 import time
 import zipfile
 from kivy.uix.boxlayout import BoxLayout
-from cryptography.fernet import Fernet
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from cryptography.hazmat.backends import default_backend
+
+STARTUP_ERROR = ""
+try:
+    from cryptography.fernet import Fernet
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    from cryptography.hazmat.backends import default_backend
+except Exception as e:
+    STARTUP_ERROR += f"Cryptography error: {e}\n"
 
 from kivy.app import App
 from kivy.core.window import Window
@@ -26,12 +31,17 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
-from plyer import audio, camera, gps
 
-from ijrap_seal import IJRAPForensicSealer
-from field_signals import FieldFrictionTracker
+try:
+    from plyer import audio, camera, gps
+except Exception as e:
+    STARTUP_ERROR += f"Plyer error: {e}\n"
 
-Window.clearcolor = (0.07, 0.08, 0.10, 1)
+try:
+    from ijrap_seal import IJRAPForensicSealer
+    from field_signals import FieldFrictionTracker
+except Exception as e:
+    STARTUP_ERROR += f"Module error: {e}\n"
 
 KV_UI = """
 <DarkButton@Button>:
@@ -683,9 +693,10 @@ class IJRAPSecurityApp(App):
 
     def build(self):
         self.title = "IJRAP Security Public"
+        if STARTUP_ERROR:
+            return Label(text=STARTUP_ERROR, text_size=(300, None))
         try:
             from android.permissions import Permission, request_permissions
-
             request_permissions(
                 [
                     Permission.CAMERA,
@@ -696,7 +707,11 @@ class IJRAPSecurityApp(App):
             )
         except Exception:
             pass
-        return Builder.load_string(KV_UI)
+        try:
+            return Builder.load_string(KV_UI)
+        except Exception:
+            import traceback
+            return Label(text=traceback.format_exc(), text_size=(300, None))
 
     def get_vault_dir(self) -> str:
         """Uses the app-private data directory."""
