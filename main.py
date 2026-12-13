@@ -580,7 +580,7 @@ class VaultScreen(Screen):
                     content=Label(text=str(share_err), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
                 ).open()
-
+                
         decrypt_btn.bind(on_press=do_decrypt)
         share_btn.bind(on_press=do_share_encrypted)
         btn_row.add_widget(decrypt_btn)
