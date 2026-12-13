@@ -581,12 +581,12 @@ class VaultScreen(Screen):
                     size_hint=(0.85, 0.4),
                 ).open()
                 
-        decrypt_btn.bind(on_press=do_decrypt)
-        share_btn.bind(on_press=do_share_encrypted)
-        btn_row.add_widget(decrypt_btn)
-        btn_row.add_widget(share_btn)
-        layout.add_widget(btn_row)
-        popup.open()
+         decrypt_btn.bind(on_press=do_decrypt)
+         share_btn.bind(on_press=do_share_encrypted)
+         btn_row.add_widget(decrypt_btn)
+         btn_row.add_widget(share_btn)
+         layout.add_widget(btn_row)
+         popup.open()
 
     def seal_note(self):
         app = App.get_running_app()
