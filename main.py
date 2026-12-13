@@ -89,14 +89,14 @@ ScreenManager:
             background_color: 0.14, 0.22, 0.30, 1
             color: 0.95, 0.96, 0.98, 1
             bold: True
-            TextInput:
-                id: actor_code_input
-                hint_text: 'Code Presse / Mission (vide si Citoyen / Lanceur alerte)'
-                multiline: False
-                size_hint_y: 0.08
-                background_color: 0.12, 0.15, 0.20, 1
-                foreground_color: 0.95, 0.96, 0.98, 1
-                cursor_color: 0.20, 0.78, 0.55, 1  
+        TextInput:
+            id: actor_code_input
+            hint_text: 'Code Presse / Mission (vide si Citoyen / Lanceur alerte)'
+            multiline: False
+            size_hint_y: 0.08
+            background_color: 0.12, 0.15, 0.20, 1
+            foreground_color: 0.95, 0.96, 0.98, 1
+            cursor_color: 0.20, 0.78, 0.55, 1
         GridLayout:
             cols: 3
             spacing: '10dp'
@@ -193,7 +193,6 @@ ScreenManager:
                 font_size: '12sp'
                 background_color: 0.55, 0.32, 0.14, 1
                 on_press: root.capture_zero_gallery_video()
-        
         AccentButton:
             text: 'SEAL & ENCRYPT (RAM -> VAULT)'
             size_hint_y: None
@@ -213,9 +212,7 @@ ScreenManager:
                 spacing: '6dp'
                 size_hint_y: None
                 height: self.minimum_height
-                
 """
-
 
 class SecurityScreen(Screen):
     entered_pin = StringProperty("")
