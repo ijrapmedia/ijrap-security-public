@@ -256,6 +256,24 @@ class SecurityScreen(Screen):
                     content=Label(text=str(exc), text_size=(260, None)),
                     size_hint=(0.85, 0.4),
         ).open()
+
+from contextlib import contextmanager
+
+@contextmanager
+def allow_file_uri_exposure():
+    try:
+        from jnius import autoclass
+        StrictMode = autoclass('android.os.StrictMode')
+        VmPolicyBuilder = autoclass('android.os.StrictMode$VmPolicy$Builder')
+        old_policy = StrictMode.getVmPolicy()
+        StrictMode.setVmPolicy(VmPolicyBuilder().build())
+        try:
+            yield
+        finally:
+            StrictMode.setVmPolicy(old_policy)
+    except Exception:
+        yield
+        
 class VaultScreen(Screen):
     friction = FieldFrictionTracker()
     photo_path = StringProperty("")
