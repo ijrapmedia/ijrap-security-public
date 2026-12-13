@@ -54,6 +54,7 @@ class IJRAPForensicSealer:
         self.investigator_id = investigator_id
         self.storage_dir = vault_dir
         self.key_storage_dir = os.path.join(vault_dir, ".ijrap_keystore")
+        self.pending_ots_path = os.path.join(self.key_storage_dir, "pending_ots.json")
         os.makedirs(self.storage_dir, exist_ok=True)
         os.makedirs(self.key_storage_dir, exist_ok=True)
         self._private_key, self.public_key_hex = self._load_or_create_device_keys(
@@ -147,6 +148,70 @@ class IJRAPForensicSealer:
         except Exception:
             return None
         return None
+        
+   def _load_pending_ots(self) -> list:
+        if not os.path.exists(self.pending_ots_path):
+            return []
+        try:
+            with open(self.pending_ots_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except Exception:
+            return []
+
+    def _save_pending_ots(self, items: list) -> None:
+        with open(self.pending_ots_path, "w", encoding="utf-8") as f:
+            json.dump(items, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+
+    def _enqueue_pending_ots(self, bundle_id: str, manifest_sha256: str) -> None:
+        items = self._load_pending_ots()
+        if any(item.get("bundle_id") == bundle_id for item in items):
+            return
+        items.append(
+            {
+                "bundle_id": bundle_id,
+                "manifest_sha256": manifest_sha256,
+                "queued_at_utc": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        self._save_pending_ots(items)
+
+    def flush_pending_opentimestamps(self) -> list:
+        """Soumet les empreintes en attente dès que la connexion revient."""
+        items = self._load_pending_ots()
+        if not items:
+            return []
+
+        remaining = []
+        anchored_ids = []
+        for item in items:
+            b_id = item.get("bundle_id")
+            digest_hex = item.get("manifest_sha256")
+            if not b_id or not digest_hex:
+                continue
+
+            ots_path = self.anchor_to_opentimestamps(digest_hex, b_id)
+            if ots_path:
+                anchored_ids.append(b_id)
+                cert_path = os.path.join(self.storage_dir, f"{b_id}.json")
+                if os.path.exists(cert_path):
+                    try:
+                        with open(cert_path, "r", encoding="utf-8") as cf:
+                            cert_data = json.load(cf)
+                        cert_data["opentimestamps_proof"] = os.path.basename(ots_path)
+                        with open(cert_path, "w", encoding="utf-8") as cf:
+                            json.dump(cert_data, cf, indent=2, ensure_ascii=False)
+                            cf.flush()
+                            os.fsync(cf.fileno())
+                    except Exception:
+                        pass
+            else:
+                remaining.append(item)
+
+        self._save_pending_ots(remaining)
+        return anchored_ids
 
     def panic_wipe(self) -> bool:
         """Unlinks the local software Ed25519 key (flash wear-leveling still applies)."""
@@ -255,11 +320,11 @@ class IJRAPForensicSealer:
             bf.flush()
             os.fsync(bf.fileno())
 
-        ots_path = (
-            self.anchor_to_opentimestamps(manifest_sha256, bundle_id)
-            if enable_opentimestamps
-            else None
-        )
+        ots_path = None
+        if enable_opentimestamps:
+            ots_path = self.anchor_to_opentimestamps(manifest_sha256, bundle_id)
+            if not ots_path:
+                self._enqueue_pending_ots(bundle_id, manifest_sha256)
 
         certificate = {
             "schema": self.SCHEMA,
