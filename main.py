@@ -314,15 +314,35 @@ class VaultScreen(Screen):
         return os.path.join(ram_dir, f"{prefix}_{int(time.time() * 1000)}.{ext}")
 
     def _update_media_status(self):
-         pass
-        
+        if self.photo_path and os.path.exists(self.photo_path):
+            self.ids.cam_btn.text = "PHOTO [OK]"
+            self.ids.cam_btn.background_color = (0.08, 0.55, 0.35, 1)
+        else:
+            self.ids.cam_btn.text = "PHOTO (0-GAL)"
+            self.ids.cam_btn.background_color = (0.14, 0.42, 0.55, 1)
+
+        if self.audio_path and os.path.exists(self.audio_path):
+            self.ids.audio_btn.text = "AUDIO [OK]"
+            self.ids.audio_btn.background_color = (0.08, 0.55, 0.35, 1)
+        elif not self.is_recording_audio:
+            self.ids.audio_btn.text = "AUDIO (0-GAL)"
+            self.ids.audio_btn.background_color = (0.38, 0.22, 0.55, 1)
+
+        if self.video_path and os.path.exists(self.video_path):
+            self.ids.video_btn.text = "VIDEO [OK]"
+            self.ids.video_btn.background_color = (0.08, 0.55, 0.35, 1)
+        else:
+            self.ids.video_btn.text = "VIDEO (0-GAL)"
+            self.ids.video_btn.background_color = (0.55, 0.32, 0.14, 1)
+
     def capture_zero_gallery_photo(self):
         try:
             target = self._get_secure_ram_cache("photo", "jpg")
             self.photo_path = target
-            camera.take_picture(filename=target, on_complete=self._on_photo_done)
+            with allow_file_uri_exposure():
+                camera.take_picture(filename=target, on_complete=self._on_photo_done)
         except Exception as exc:
-            Popup(title="Camera Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
+            Popup(title="Camera Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.4)).open()
 
     def _on_photo_done(self, filepath):
         if filepath and os.path.exists(filepath):
@@ -334,15 +354,17 @@ class VaultScreen(Screen):
         try:
             target = self._get_secure_ram_cache("video", "mp4")
             self.video_path = target
-            camera.take_video(filename=target, on_complete=self._on_video_done)
+            with allow_file_uri_exposure():
+                camera.take_video(filename=target, on_complete=self._on_video_done)
         except Exception as exc:
-            Popup(title="Video Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.35)).open()
+            Popup(title="Video Error", content=Label(text=str(exc), text_size=(260, None)), size_hint=(0.85, 0.4)).open()
 
     def _on_video_done(self, filepath):
         if filepath and os.path.exists(filepath):
             self.video_path = filepath
         if self.video_path and os.path.exists(self.video_path):
             self._update_media_status()
+
 
     def toggle_zero_gallery_audio(self):
         try:
