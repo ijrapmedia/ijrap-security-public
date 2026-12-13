@@ -58,7 +58,7 @@ IJRAP Security eliminates pre-fabricated or gallery-imported media tampering on 
 
 1. Clone the repository:
 ```bash
-h
+git clone https://github.com
 cd ijrap-security-public
 ```
 
@@ -101,16 +101,17 @@ print("SHA3-512 Digest:", cert["sha3_512_digest"])
 
 ### 2. Mobile App Prototype (`main.py` – v1.0.3)
 
-This repository includes a lightweight Kivy mobile application (`main.py`) featuring:
-
-* **Android APK Download:** Download the latest pre-built Android APK directly from the [GitHub Releases page](https://github.com) (use PIN `1234` to unlock the standard vault, or `9999` for decoy mode).
+* **Android APK Download:** Download the latest pre-built Android APK directly from the GitHub Releases page : https://github.com/ijrapmedia/ijrap-security-public/releases (use PIN `1234` for standard vault, or `9999` for decoy mode).
 * **Role-Based Vault Login & Duress PIN:** Select `PUBLIC_WITNESS`, `JOURNALIST`, `RESEARCHER`, or `WHISTLEBLOWER` before unlocking (`1234` standard vault / `9999` decoy empty view for forced unlocking scenarios).
 * **Zero-Gallery Live Capture:** Record live photo, audio, or video streams directly from device sensors and seal them in RAM with written field notes, GPS coordinates, integrity telemetry, and OpenTimestamps.
 * **Automatic Offline OTS Sync:** Background worker automatically flushes queued offline timestamps (`pending_ots.json`) upon network reconnection.
 * **Interactive Certificate Audit:** Tap any sealed `.json` record inside the sandbox list to inspect its UTC timestamp, SHA3-512 digest, Ed25519 signature, and chain hash.
 * **One-Tap Panic Wipe:** Immediate deletion of the local encrypted Ed25519 private key from the app sandbox.
-* **Automated CI & APK Pipeline:** Configured via `buildozer.spec` and GitHub Actions (`.github/workflows/main.yml`) with automated `pytest` forensic integrity checks.
+* **Automated CI & APK Pipeline:** Configured via `buildozer.spec` and GitHub Actions (`.github/workflows/main.yml`) with automated `pytest` forensic integrity core
 
+To run the mobile UI locally on a desktop for testing:
+```bash
+python main.py
 ```
 
 ### 3. Independent Verification & Unpacking (`verify_and_unpack.py`)
