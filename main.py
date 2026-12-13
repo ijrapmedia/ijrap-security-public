@@ -415,20 +415,29 @@ class VaultScreen(Screen):
             layout = BoxLayout(orientation="vertical", spacing="10dp", padding="10dp")
             layout.add_widget(Label(text=info, text_size=(270, None)))
 
-            decrypt_btn = Button(
-                text="DECRYPT & EXPORT TO DOWNLOADS",
-                size_hint_y=None,
-                height="44dp",
-                background_normal="",
-                background_color=(0.08, 0.55, 0.35, 1),
-                bold=True,
-            )
+        btn_row = BoxLayout(orientation="horizontal", spacing="8dp", size_hint_y=None, height="44dp")
 
-            popup = Popup(
-                title="Forensic Certificate Audit",
-                content=layout,
-                size_hint=(0.9, 0.55),
-            )
+        decrypt_btn = Button(
+            text="AUDIT & DECRYPT",
+            font_size="12sp",
+            background_normal="",
+            background_color=(0.08, 0.55, 0.35, 1),
+            bold=True,
+        )
+
+        share_btn = Button(
+            text="SHARE ENCRYPTED",
+            font_size="12sp",
+            background_normal="",
+            background_color=(0.14, 0.42, 0.55, 1),
+            bold=True,
+        )
+
+        popup = Popup(
+            title="Forensic Certificate Audit",
+            content=layout,
+            size_hint=(0.92, 0.58),
+        )
         except Exception as exc:
             Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
             return
