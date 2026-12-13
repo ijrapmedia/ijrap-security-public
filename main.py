@@ -100,7 +100,7 @@ ScreenManager:
         GridLayout:
             cols: 3
             spacing: '10dp'
-            size_hint_y: 0.65
+            size_hint_y: 0.50
             DarkButton:
                 text: '1'
                 on_press: root.add_digit('1')
@@ -246,7 +246,6 @@ class SecurityScreen(Screen):
         if candidate_hash == self.NORMAL_PIN_HASH:
             try:
                 app.duress_mode = False
-                app.init_sealer(self.entered_pin)
                 role_val = self.ids.role_spinner.text if "role_spinner" in self.ids else "PUBLIC_WITNESS"
                 code_val = self.ids.actor_code_input.text if "actor_code_input" in self.ids else ""
                 app.init_sealer(self.entered_pin, role=role_val, actor_code=code_val)
