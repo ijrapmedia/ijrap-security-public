@@ -80,6 +80,23 @@ ScreenManager:
             font_size: '13sp'
             color: 0.65, 0.70, 0.78, 1
             size_hint_y: 0.08
+        Spinner:
+                id: role_spinner
+                text: 'PUBLIC_WITNESS'
+                values: ['PUBLIC_WITNESS', 'JOURNALIST', 'RESEARCHER', 'WHISTLEBLOWER']
+                size_hint_y: 0.07
+                background_normal: ''
+                background_color: 0.14, 0.22, 0.30, 1
+                color: 0.95, 0.96, 0.98, 1
+                bold: True
+            TextInput:
+                id: actor_code_input
+                hint_text: 'Code Presse / Mission (vide si Citoyen / Lanceur alerte)'
+                multiline: False
+                size_hint_y: 0.08
+                background_color: 0.12, 0.15, 0.20, 1
+                foreground_color: 0.95, 0.96, 0.98, 1
+                cursor_color: 0.20, 0.78, 0.55, 1  
         GridLayout:
             cols: 3
             spacing: '10dp'
@@ -230,6 +247,9 @@ class SecurityScreen(Screen):
             try:
                 app.duress_mode = False
                 app.init_sealer(self.entered_pin)
+                role_val = self.ids.role_spinner.text if "role_spinner" in self.ids else "PUBLIC_WITNESS"
+                code_val = self.ids.actor_code_input.text if "actor_code_input" in self.ids else ""
+                app.init_sealer(self.entered_pin, role=role_val, actor_code=code_val)
                 self.clear_pin()
                 self.manager.current = "vault"
                 app.refresh_list()
@@ -594,11 +614,19 @@ class IJRAPSecurityApp(App):
         os.makedirs(vault, exist_ok=True)
         return vault
 
-    def init_sealer(self, pin: str):
-        # Prototype-only derivation; replace with user secret + AndroidKeyStore before field use.
+    def init_sealer(self, pin: str, role: str = "PUBLIC_WITNESS", actor_code: str = ""):
+        clean_role = role.strip().upper() if role else "PUBLIC_WITNESS"
+        clean_code = "".join(c for c in actor_code.strip() if c.isalnum() or c in "-_")
+
+        if clean_role in ("WHISTLEBLOWER", "PUBLIC_WITNESS") or not clean_code:
+            anon_tag = hashlib.sha256(f"IJRAP_ANON_{pin}".encode("utf-8")).hexdigest()[:8].upper()
+            resolved_id = f"{clean_role}_ANON_{anon_tag}"
+        else:
+            resolved_id = f"{clean_role}_{clean_code}"
+
         self.session_secret = f"IJRAP_DEMO_{pin}"
         self.sealer = IJRAPForensicSealer(
-            investigator_id="investigator_default",
+            investigator_id=resolved_id,
             vault_dir=self.get_vault_dir(),
             key_passphrase=self.session_secret,
         )
@@ -606,7 +634,7 @@ class IJRAPSecurityApp(App):
             target=self.sealer.flush_pending_opentimestamps,
             daemon=True,
         ).start()
-
+        
     def get_last_chain_hash(self) -> str:
         vault = self.get_vault_dir()
         files = sorted(
