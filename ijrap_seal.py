@@ -149,7 +149,7 @@ class IJRAPForensicSealer:
             return None
         return None
         
-   def _load_pending_ots(self) -> list:
+    def _load_pending_ots(self) -> list:
         if not os.path.exists(self.pending_ots_path):
             return []
         try:
