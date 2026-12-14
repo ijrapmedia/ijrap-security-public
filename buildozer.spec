@@ -1,4 +1,3 @@
-ini
 [app]
 
 title = IJRAP Security Public
