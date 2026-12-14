@@ -1,6 +1,6 @@
 # IJRAP Security: Multi-Stream Forensic Truth-Preservation Core
 
-**[Download Android APK (v1.0.4)](https://github.com/ijrapmedia/ijrap-security-public/releases#release-V1.0.4)**
+**[Download Android APK (v1.0.4)](https://github.com/ijrapmedia/ijrap-security-public/actions/runs/49227377819/artifacts/16723362926)**
 
 > **Mobile Quick Test:** Standard PIN `1234` · Duress Decoy PIN `9999`
 `
