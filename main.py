@@ -13,12 +13,10 @@ import threading
 import time
 import zipfile
 from kivy.uix.boxlayout import BoxLayout
-
-STARTUP_ERROR = ""
-Fernet = None
-hashes = None
-PBKDF2HMAC = None
-default_backend = None
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.backends import default_backend
 
 from kivy.app import App
 from kivy.core.window import Window
@@ -28,17 +26,12 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.screenmanager import Screen
 from kivy.uix.button import Button
+from plyer import audio, camera, gps
 
-try:
-    from plyer import audio, camera, gps
-except Exception as e:
-    STARTUP_ERROR += f"Plyer error: {e}\n"
+from ijrap_seal import IJRAPForensicSealer
+from field_signals import FieldFrictionTracker
 
-try:
-    from ijrap_seal import IJRAPForensicSealer
-    from field_signals import FieldFrictionTracker
-except Exception as e:
-    STARTUP_ERROR += f"Module error: {e}\n"
+Window.clearcolor = (0.07, 0.08, 0.10, 1)
 
 KV_UI = """
 <DarkButton@Button>:
@@ -304,17 +297,12 @@ class VaultScreen(Screen):
 
     def _get_secure_ram_cache(self, prefix: str, ext: str) -> str:
         app = App.get_running_app()
-        base_dir = None
         try:
             from jnius import autoclass
             PythonActivity = autoclass("org.kivy.android.PythonActivity")
-            ext_cache = PythonActivity.mActivity.getExternalCacheDir()
-            if ext_cache is not None:
-                base_dir = ext_cache.getAbsolutePath()
+            cache_dir = PythonActivity.mActivity.getExternalCacheDir()
+            base_dir = cache_dir.getAbsolutePath() if cache_dir else app.user_data_dir
         except Exception:
-            base_dir = None
-
-        if not base_dir:
             base_dir = app.user_data_dir
 
         ram_dir = os.path.join(base_dir, "volatile_capture")
@@ -323,8 +311,7 @@ class VaultScreen(Screen):
         if not os.path.exists(nomedia):
             with open(nomedia, "w", encoding="utf-8") as nm:
                 nm.write("")
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        return os.path.join(ram_dir, f"{prefix}_{ts}.{ext}")
+        return os.path.join(ram_dir, f"{prefix}_{int(time.time() * 1000)}.{ext}")
 
     def _update_media_status(self):
         if self.photo_path and os.path.exists(self.photo_path):
@@ -422,30 +409,20 @@ class VaultScreen(Screen):
             layout = BoxLayout(orientation="vertical", spacing="10dp", padding="10dp")
             layout.add_widget(Label(text=info, text_size=(270, None)))
 
-            btn_row = BoxLayout(orientation="horizontal", spacing="8dp", size_hint_y=None, height="44dp")
-
             decrypt_btn = Button(
-            text="AUDIT & DECRYPT",
-            font_size="12sp",
-            background_normal="",
-            background_color=(0.08, 0.55, 0.35, 1),
-            bold=True,
-        )
-
-            share_btn = Button(
-            text="SHARE ENCRYPTED",
-            font_size="12sp",
-            background_normal="",
-            background_color=(0.14, 0.42, 0.55, 1),
-            bold=True,
+                text="DECRYPT & EXPORT TO DOWNLOADS",
+                size_hint_y=None,
+                height="44dp",
+                background_normal="",
+                background_color=(0.08, 0.55, 0.35, 1),
+                bold=True,
             )
 
             popup = Popup(
-            title="Forensic Certificate Audit",
-            content=layout,
-            size_hint=(0.92, 0.58),
+                title="Forensic Certificate Audit",
+                content=layout,
+                size_hint=(0.9, 0.55),
             )
-        
         except Exception as exc:
             Popup(title="Certificate Error", content=Label(text=str(exc)), size_hint=(0.85, 0.4)).open()
             return
@@ -550,51 +527,13 @@ class VaultScreen(Screen):
                     content=Label(
                         text=f"{type(dec_err).__name__}: {str(dec_err) or 'Invalid key'}",
                         text_size=(260, None),
-                    ),
+                   ),
                     size_hint=(0.88, 0.4),
                 ).open()
                     
-    def do_share_encrypted(instance):
-            try:
-                from jnius import autoclass
-                PythonActivity = autoclass("org.kivy.android.PythonActivity")
-                Intent = autoclass("android.content.Intent")
-                Uri = autoclass("android.net.Uri")
-                File = autoclass("java.io.File")
-                ArrayList = autoclass("java.util.ArrayList")
-
-                ext_cache = PythonActivity.mActivity.getExternalCacheDir()
-                share_dir = os.path.join(ext_cache.getAbsolutePath() if ext_cache else app.user_data_dir, "shared_evidence")
-                os.makedirs(share_dir, exist_ok=True)
-
-                uris = ArrayList()
-                for src_path in [enc_path, cert_path, cert_path.replace(".json", ".ijrap.ots")]:
-                    if os.path.exists(src_path):
-                        dst_path = os.path.join(share_dir, os.path.basename(src_path))
-                        with open(src_path, "rb") as f_in, open(dst_path, "wb") as f_out:
-                            f_out.write(f_in.read())
-                        uris.add(Uri.fromFile(File(dst_path)))
-
-                with allow_file_uri_exposure():
-                    send_intent = Intent(Intent.ACTION_SEND_MULTIPLE)
-                    send_intent.setType("application/octet-stream")
-                    send_intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                    chooser = Intent.createChooser(send_intent, "Share Encrypted IJRAP Evidence")
-                    PythonActivity.mActivity.startActivity(chooser)
-            except Exception as share_err:
-                Popup(
-                    title="Share Error",
-                    content=Label(text=str(share_err), text_size=(260, None)),
-                    size_hint=(0.85, 0.4),
-                ).open()                                                                                                           
-                
-    decrypt_btn.bind(on_press=do_decrypt)
-    share_btn.bind(on_press=do_share_encrypted)
-    btn_row.add_widget(decrypt_btn)
-    btn_row.add_widget(share_btn)
-    layout.add_widget(btn_row)
-    popup.open()
-
+            decrypt_btn.bind(on_press=do_decrypt)
+            layout.add_widget(decrypt_btn)
+            popup.open()
     def seal_note(self):
         app = App.get_running_app()
         if app.duress_mode:
@@ -690,10 +629,9 @@ class IJRAPSecurityApp(App):
 
     def build(self):
         self.title = "IJRAP Security Public"
-        if STARTUP_ERROR:
-            return Label(text=STARTUP_ERROR, text_size=(300, None))
         try:
             from android.permissions import Permission, request_permissions
+
             request_permissions(
                 [
                     Permission.CAMERA,
@@ -704,11 +642,7 @@ class IJRAPSecurityApp(App):
             )
         except Exception:
             pass
-        try:
-            return Builder.load_string(KV_UI)
-        except Exception:
-            import traceback
-            return Label(text=traceback.format_exc(), text_size=(300, None))
+        return Builder.load_string(KV_UI)
 
     def get_vault_dir(self) -> str:
         """Uses the app-private data directory."""
@@ -829,4 +763,3 @@ if __name__ == "__main__":
                 return sv
 
         CrashReportApp().run()
-        
