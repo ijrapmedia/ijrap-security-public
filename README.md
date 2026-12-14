@@ -1,8 +1,9 @@
 # IJRAP Security: Multi-Stream Forensic Truth-Preservation Core
 
-[![Download Android APK (v1.0.4)](https://shields.io)](https://github.com/ijrapmedia/ijrap-security-public/releases#release-V1.0.4)
+**[Download Android APK (v1.0.4)](https://github.com)**
 
 > **Mobile Quick Test:** Standard PIN `1234` · Duress Decoy PIN `9999`
+`
 
 
 **Founding Author & Sovereign Copyright Holder:** ADZE Kossivi Edem (IJRAP LABS / IJRAP Media)  
