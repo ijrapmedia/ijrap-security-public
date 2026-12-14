@@ -4,11 +4,11 @@ title = IJRAP Security Public
 package.name = ijrappublic
 package.domain = org.ijraplabs
 source.dir = .
-source.include_exts = py,png,jpg,kv,json
+source.include_exts = py,png,jpg,kv
 source.exclude_dirs = tests,bin,.git,.buildozer,.github,samples,docs
-version = 1.0.4
+version = 1.0.3
 
-requirements = python3,kivy==2.3.0,android,openssl,cffi,cryptography,plyer,pyjnius
+requirements = python3,kivy==2.3.0,openssl,cffi,cryptography,plyer,pyjnius
 p4a.branch = release-2024.01.21
 android.archs = armeabi-v7a
 
@@ -22,10 +22,11 @@ android.ndk = 25b
 android.allow_backup = False
 android.accept_sdk_license = True
 
-android.presplash_color = #0D1117
+icon.filename = %(source.dir)s/icon.png
+presplash.filename = %(source.dir)s/presplash.png
+android.presplash_color = #FFFFFF
 
 [buildozer]
 
 log_level = 2
 warn_on_root = 1
-Utilisez le code avec précaution.
