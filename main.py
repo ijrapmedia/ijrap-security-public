@@ -15,13 +15,10 @@ import zipfile
 from kivy.uix.boxlayout import BoxLayout
 
 STARTUP_ERROR = ""
-try:
-    from cryptography.fernet import Fernet
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-    from cryptography.hazmat.backends import default_backend
-except Exception as e:
-    STARTUP_ERROR += f"Cryptography error: {e}\n"
+Fernet = None
+hashes = None
+PBKDF2HMAC = None
+default_backend = None
 
 from kivy.app import App
 from kivy.core.window import Window
