@@ -143,5 +143,7 @@ This functional MVP (`v1.0.3`) is open for academic co-production, institutional
 ## License & Contact
 
 * **Open-Source Public Edition (IJRAP Security Public):** Released freely under the **GNU Affero General Public License v3.0 (GNU AGPLv3)** for citizens, independent journalists, researchers, whistleblowers, and public-interest use. Under AGPLv3, any modification or private/network deployment requires full disclosure of the modified source code under the same license.
+* * **Methodology & Documentation (Zenodo):** The IJRAP whitepaper and conceptual framework : https://zenodo.org/record/23139273 zenodo are licensed under [CC BY-NC-ND 4.0]
+    
 * **Institutional & Commercial Enterprise License:** NGOs, newsrooms, banks, universities, corporations, or government institutions wishing to customize, integrate, or deploy IJRAP Security internally on private servers without AGPLv3 source-disclosure obligations—and in strict compliance with international human rights and data-protection standards—must obtain a dedicated commercial license agreement from **IJRAP LABS / ADZE Kossivi Edem**.
 * **Contact for Licensing, Co-Production & Audits:** `ijraplabs@proton.me` | `imoadze1@gmail.com`
