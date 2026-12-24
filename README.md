@@ -19,6 +19,19 @@ The core mission of **IJRAP Security** is to secure empirical field data at its 
 Our strategic focus is on **public witnesses (citizens), independent journalists, researchers, whistleblowers, and NGOs** who need mathematically verifiable chains of custody. Engineered around strict **Zero-Gallery** capture and in-memory (`RAM`) processing, IJRAP Security respects mobile application sandboxing and avoids exposing unencrypted gallery artifacts.
 
 ---
+## 📱 Working Mobile Prototype (`v1.0.4` — Live Screenshots)
+
+**100% Free & Open-Source for Public Interest:** IJRAP Security is—and will always remain—**100% free** for journalists, whistleblowers, human rights defenders, and the general public (`PUBLIC_WITNESS`). It is a non-commercial, public-interest defense tool built to protect truth on the ground.
+
+| 1. Sandbox & Mission PIN Access | 2. Zero-Gallery RAM Capture | 3. Cryptographic Vault Sealing |
+| :---: | :---: | :---: |
+| <img src="01-pin-access.png" width="240" alt="PIN Access and Mission Code"> | <img src="02-zero-gallery-capture.png" width="240" alt="In-Memory Zero-Gallery Capture"> | <img src="03-sealed-vault.png" width="240" alt="Sealed in Private Vault with SHA-256 and OTS"> |
+| **Session & Duress Control:** Free access for citizens (`PUBLIC_WITNESS`) and Press Mission Codes, protected by a silent emergency wipe (`9999` duress PIN). | **Zero-Gallery Pipeline:** Direct `PHOTO (0-GAL)`, `AUDIO (0-GAL)`, and `VIDEO (0-GAL)` capture into volatile RAM with instant `PANIC WIPE`—never touching the public gallery. | **Verifiable Proof Output:** Generates a locked JSON manifest with device UTC timestamp, SHA-256 digest, and offline-ready OpenTimestamps (`OTS`) anchoring. |
+
+> **🤝 Looking for Co-Production, Grants & Engineering Partners:**  
+> The core cryptographic engine, Zero-Gallery workflow, and environmental telemetry are live in `v1.0.4` and open for audit. We are seeking **Android NDK / Security engineers, civic-tech foundations, and co-production partners** to finalize hardware-backed attestation (Android Keystore / StrongBox) and native Camera2 bridging.  
+> *Note on Sustainability:* While the app is **100% free for journalists, whistleblowers, and citizens** under AGPLv3, optional enterprise/institutional licensing is available solely to fund long-term maintenance and keep public-interest access permanently free.
+>
 
 ## Core Technical Capabilities
 
