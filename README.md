@@ -25,7 +25,7 @@ Our strategic focus is on **public witnesses (citizens), independent journalists
 
 | 1. Sandbox & Mission PIN Access | 2. Zero-Gallery RAM Capture | 3. Cryptographic Vault Sealing |
 | :---: | :---: | :---: |
-| <img src="01-pin-access.png" width="240" alt="PIN Access and Mission Code"> | <img src="02-zero-gallery-capture.png .png" width="240" alt="In-Memory Zero-Gallery Capture"> | <img src="03-sealed-vault.png" width="240" alt="Sealed in Private Vault with SHA-256 and OTS"> |
+| <img src="01-pin-access.png" width="240" alt="PIN Access and Mission Code"> | <img src="02-zero-gallery-capture.png" width="240" alt="In-Memory Zero-Gallery Capture"> | <img src="03-sealed-vault.png" width="240" alt="Sealed in Private Vault with SHA-256 and OTS"> |
 | **Session & Duress Control:** Free access for citizens (`PUBLIC_WITNESS`) and Press Mission Codes, protected by a silent emergency wipe (`9999` duress PIN). | **Zero-Gallery Pipeline:** Direct `PHOTO (0-GAL)`, `AUDIO (0-GAL)`, and `VIDEO (0-GAL)` capture into volatile RAM with instant `PANIC WIPE`—never touching the public gallery. | **Verifiable Proof Output:** Generates a locked JSON manifest with device UTC timestamp, SHA-256 digest, and offline-ready OpenTimestamps (`OTS`) anchoring. |
 
 > **🤝 Looking for Co-Production, Grants & Engineering Partners:**  
