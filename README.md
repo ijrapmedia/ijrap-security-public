@@ -135,6 +135,7 @@ python verify_and_unpack.py ./vault/IJRAP_20261117T100000Z_ab12cd34.json IJRAP_D
 This functional MVP (`v1.0.3`) is open for academic co-production, institutional partnerships, and independent security audits. We welcome security engineers, mobile developers, universities, and civic-tech contributors to open Issues or Pull Requests on the following milestones:
 
 * **Hardware-Backed Attestation:** Migrating Ed25519 device signing keys into hardware-backed **Android Keystore / StrongBox** and **iOS Secure Enclave** with Google Play Integrity / Key Attestation.
+* **Runtime Anti-Tampering & Anti-Hooking (NDK):** Native C/C++ memory protection against dynamic instrumentation (Frida, Xposed, Zygisk), debugger attachment (ptrace), and screen capture (FLAG_SECURE) on compromised or rooted devices.
 * **Native Hardware Camera2 / CameraX Bridge:** Streaming raw sensor frames directly into memory buffers (`media_buffers`) with explicit RAM zeroization.
 * **NIST Post-Quantum Standardization:** Integrating NIST-standardized PQ signature schemes (ML-DSA / SLH-DSA) alongside Ed25519.
 
