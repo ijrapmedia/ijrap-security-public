@@ -160,4 +160,8 @@ This functional MVP (`v1.0.3`) is open for academic co-production, institutional
 * **Methodology & Documentation (Zenodo):** The IJRAP whitepaper and conceptual framework : https://zenodo.org/record/23139273  are licensed under CC BY-NC-ND 4.0.
     
 * **Institutional & Commercial Enterprise License:** NGOs, newsrooms, banks, universities, corporations, or government institutions wishing to customize, integrate, or deploy IJRAP Security internally on private servers without AGPLv3 source-disclosure obligations—and in strict compliance with international human rights and data-protection standards—must obtain a dedicated commercial license agreement from **IJRAP LABS / ADZE Kossivi Edem**.
-* **Contact for Licensing, Co-Production & Audits:** `ijraplabs@proton.me` | `imoadze1@gmail.com`
+* **Official Representation, Grants & Commercial Licensing (US Administrative Partner):** Institutional grants, sub-awards, enterprise commercial licenses, and formal partnerships are administered by **WriteFlow Agency, LLC** (Minnesota, USA), authorized administrative representative for IJRAP Security / IJRAP LABS.
+  * **Authorized Representative & Manager:** Sika Adze
+  * **Administrative & Licensing Inquiries:** `adzesik5@gmail.com` 
+* **Creator, Technical Architecture & Security Audits:** For core technical inquiries, cryptographic audits, and open-source collaboration, contact the Founder & Principal Architect (**ADZE Kossivi Edem**) at `ijraplabs@proton.me` | `imoadze1@gmail.com`.
+  
